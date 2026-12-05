@@ -67,46 +67,50 @@
           v-else-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
           class="q-gutter-sm"
         >
-          <q-btn-dropdown round dense color="primary" icon="more_vert">
-            <q-list bordered separator>
-              <q-item
-                clickable
-                v-ripple
-                v-close-popup
-                @click="() => enviarRegistrosSelecionadosParaProximoMes()"
-              >
-                <q-item-section class="text-weight-medium"
-                  >Enviar para o próximo mês</q-item-section
+          <!-- q-btn comum redondo: o q-btn-dropdown esticava o botão numa
+               pílula oval larga por causa da seta do dropdown -->
+          <q-btn round dense flat icon="more_vert">
+            <q-menu>
+              <q-list bordered separator>
+                <q-item
+                  clickable
+                  v-ripple
+                  v-close-popup
+                  @click="() => enviarRegistrosSelecionadosParaProximoMes()"
                 >
-                <q-item-section avatar>
-                  <q-icon size="md" color="primary" name="date_range" />
-                </q-item-section>
-              </q-item>
-              <q-item
-                clickable
-                v-ripple
-                v-close-popup
-                @click="() => excluirRegistrosSelecionados()"
-              >
-                <q-item-section class="text-weight-medium">Excluir selecionados</q-item-section>
-                <q-item-section avatar>
-                  <q-icon size="md" color="red" name="delete_forever" />
-                </q-item-section>
-              </q-item>
-              <q-item
-                v-if="existeSelecionadaNaoPaga"
-                clickable
-                v-ripple
-                v-close-popup
-                @click="() => marcarSelecionadasComoPagas()"
-              >
-                <q-item-section class="text-weight-medium">Marcar como pagas</q-item-section>
-                <q-item-section avatar>
-                  <q-icon size="md" color="positive" name="check_circle" />
-                </q-item-section>
-              </q-item>
+                  <q-item-section class="text-weight-medium"
+                    >Enviar para o próximo mês</q-item-section
+                  >
+                  <q-item-section avatar>
+                    <q-icon size="md" color="primary" name="date_range" />
+                  </q-item-section>
+                </q-item>
+                <q-item
+                  clickable
+                  v-ripple
+                  v-close-popup
+                  @click="() => excluirRegistrosSelecionados()"
+                >
+                  <q-item-section class="text-weight-medium">Excluir selecionados</q-item-section>
+                  <q-item-section avatar>
+                    <q-icon size="md" color="red" name="delete_forever" />
+                  </q-item-section>
+                </q-item>
+                <q-item
+                  v-if="existeSelecionadaNaoPaga"
+                  clickable
+                  v-ripple
+                  v-close-popup
+                  @click="() => marcarSelecionadasComoPagas()"
+                >
+                  <q-item-section class="text-weight-medium">Marcar como pagas</q-item-section>
+                  <q-item-section avatar>
+                    <q-icon size="md" color="positive" name="check_circle" />
+                  </q-item-section>
+                </q-item>
             </q-list>
-          </q-btn-dropdown>
+            </q-menu>
+          </q-btn>
         </section>
         <!-- Mobile, sem seleção: só o botão de adicionar -->
         <section v-else-if="compartilhamentoStore.podeEditar" class="q-gutter-sm">
