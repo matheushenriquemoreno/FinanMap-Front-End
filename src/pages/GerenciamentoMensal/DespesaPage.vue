@@ -423,15 +423,19 @@ async function alternarPaga(despesa: DespesaResult) {
 // pagas — as já pagas são puladas, sem nova chamada à API. A seleção só
 // existe nas linhas principais (filhas têm show-selected=false), então uma
 // agrupadora marcada faz as filhas aparecerem como pagas visualmente, como
-// já acontece no toggle individual. Sem confirmação (é reversível pelo
-// toggle individual e não apaga nada) e sem afetar nenhum total/contagem:
-// é só informativo na listagem. Uma única notificação no final, pelo
-// service; depois recarrega o relatório (que limpa a seleção).
+// já acontece no toggle individual. Antes de marcar, abre uma confirmação
+// listando as despesas que serão marcadas (descrição e valor); cancelar não
+// chama o service, não recarrega e não limpa a seleção. Sem afetar nenhum
+// total/contagem: é só informativo na listagem. Uma única notificação no
+// final, pelo service; depois recarrega o relatório (que limpa a seleção).
 async function marcarSelecionadasComoPagas() {
   if (!compartilhamentoStore.podeEditar) return;
 
   const naoPagas = registrosSelecionados.value.filter((d) => d.paga !== true && d.id);
   if (naoPagas.length === 0) return;
+
+  const confirmada = await abrirDialogConfirmarMarcarPagas(naoPagas);
+  if (!confirmada) return;
 
   try {
     await despesaservice.marcarPagasEmLote(naoPagas.map((d) => d.id!));
@@ -440,6 +444,71 @@ async function marcarSelecionadasComoPagas() {
   } finally {
     await getReportAcumulado();
   }
+}
+
+// Escapa texto digitado pelo usuário para uso em mensagem com html: true,
+// para a descrição não injetar marcação no diálogo.
+function escaparHtml(texto: string): string {
+  return texto
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Mesma formatação da coluna de valor da tabela.
+function formatarValorBRL(valor: number): string {
+  return valor ? valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '';
+}
+
+// Confirmação de marcar em lote: lista as despesas que serão marcadas
+// (descrição e valor) e informa quantas selecionadas já pagas serão
+// ignoradas. Mostra no máximo 10 itens e o restante como "e mais N…".
+function abrirDialogConfirmarMarcarPagas(naoPagas: DespesaResult[]): Promise<boolean> {
+  return new Promise((resolve) => {
+    const jaPagas = registrosSelecionados.value.length - naoPagas.length;
+    const limiteLista = 10;
+    const visiveis = naoPagas.slice(0, limiteLista);
+    const restantes = naoPagas.length - visiveis.length;
+
+    const itens = visiveis
+      .map(
+        (d) =>
+          `<li>${escaparHtml(d.descricao.trim())} — ${formatarValorBRL(d.valor)}</li>`,
+      )
+      .join('');
+
+    const mensagem =
+      `<p>${
+        naoPagas.length === 1
+          ? '1 despesa será marcada como paga:'
+          : `${naoPagas.length} despesas serão marcadas como pagas:`
+      }</p>` +
+      `<ul>${itens}${
+        restantes > 0
+          ? `<li>e mais ${restantes} ${restantes === 1 ? 'despesa' : 'despesas'}…</li>`
+          : ''
+      }</ul>` +
+      (jaPagas > 0
+        ? `<p>${
+            jaPagas === 1
+              ? '1 despesa já paga não será alterada.'
+              : `${jaPagas} despesas já pagas não serão alteradas.`
+          }</p>`
+        : '');
+
+    $q.dialog({
+      title: 'Marcar como pagas?',
+      message: mensagem,
+      html: true,
+      ok: { label: 'Marcar como pagas' },
+      cancel: true,
+      persistent: false,
+    })
+      .onOk(() => resolve(true))
+      .onCancel(() => resolve(false));
+  });
 }
 
 function fecharModal() {
