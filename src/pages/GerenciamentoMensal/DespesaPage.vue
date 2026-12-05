@@ -67,9 +67,10 @@
           v-else-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
           class="q-gutter-sm"
         >
-          <!-- q-btn comum redondo: o q-btn-dropdown esticava o botão numa
-               pílula oval larga por causa da seta do dropdown -->
-          <q-btn round dense flat icon="more_vert">
+          <!-- q-btn comum quadrado: o q-btn-dropdown esticava o botão numa
+               pílula oval larga por causa da seta do dropdown; o redondo
+               (round) foi trocado por quadrado (square) a pedido do usuário -->
+          <q-btn square dense flat icon="more_vert">
             <q-menu>
               <q-list bordered separator>
                 <q-item
@@ -536,33 +537,40 @@ function abrirDialogConfirmarMarcarPagas(naoPagas: DespesaResult[]): Promise<boo
     const itens = visiveis
       .map(
         (d) =>
-          `<li>${escaparHtml(d.descricao.trim())} — ${formatarValorBRL(d.valor)}</li>`,
+          `<li style="text-align: center; padding: 4px 0;">${escaparHtml(d.descricao.trim())} — ${formatarValorBRL(d.valor)}</li>`,
       )
       .join('');
 
+    // Conteúdo centralizado: texto, itens e aviso de já pagas ficam todos
+    // alinhados ao centro da modal, sem marcadores na lista.
     const mensagem =
-      `<p>${
+      `<div style="text-align: center; padding: 12px 8px; line-height: 1.7;">` +
+      `<p style="text-align: center;">${
         naoPagas.length === 1
           ? '1 despesa será marcada como paga:'
           : `${naoPagas.length} despesas serão marcadas como pagas:`
       }</p>` +
-      `<ul>${itens}${
+      `<ul style="list-style: none; padding: 0; margin: 16px 0;">${itens}${
         restantes > 0
-          ? `<li>e mais ${restantes} ${restantes === 1 ? 'despesa' : 'despesas'}…</li>`
+          ? `<li style="text-align: center; padding: 4px 0;">e mais ${restantes} ${restantes === 1 ? 'despesa' : 'despesas'}…</li>`
           : ''
       }</ul>` +
       (jaPagas > 0
-        ? `<p>${
+        ? `<p style="text-align: center;">${
             jaPagas === 1
               ? '1 despesa já paga não será alterada.'
               : `${jaPagas} despesas já pagas não serão alteradas.`
           }</p>`
-        : '');
+        : '') +
+      `</div>`;
 
     $q.dialog({
       title: 'Marcar como pagas?',
       message: mensagem,
       html: true,
+      // Modal maior que o padrão: mais larga (sem estourar o celular) e
+      // com mais respiro interno.
+      style: 'width: min(600px, 94vw); padding: 12px 8px;',
       ok: { label: 'Marcar como pagas' },
       cancel: true,
       persistent: false,
