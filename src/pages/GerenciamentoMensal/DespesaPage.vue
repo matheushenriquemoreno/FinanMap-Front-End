@@ -571,6 +571,10 @@ function abrirDialogConfirmarMarcarPagas(naoPagas: DespesaResult[]): Promise<boo
       // Modal maior que o padrão: mais larga (sem estourar o celular) e
       // com mais respiro interno.
       style: 'width: min(600px, 94vw); padding: 12px 8px;',
+      // Classe no card do diálogo (vira cardClass no Quasar): centraliza
+      // título e botões, que o $q.dialog alinha à esquerda/direita por
+      // padrão — ver o bloco <style> no fim do arquivo.
+      class: 'dialog-confirmar-pagas',
       ok: { label: 'Marcar como pagas' },
       cancel: true,
       persistent: false,
@@ -666,3 +670,18 @@ const existeSelecionadaNaoPaga = computed(() => {
   return registrosSelecionados.value.some((d) => d.paga !== true);
 });
 </script>
+
+<!-- Estilo SEM scoped: o diálogo do $q.dialog é renderizado fora do
+componente (no body), então CSS com scoped não o alcançaria. A classe é
+exclusiva da confirmação de marcar em lote, para não afetar outros
+diálogos. O $q.dialog alinha o título à esquerda e os botões à direita
+por padrão; aqui tudo fica centralizado, como o conteúdo da mensagem. -->
+<style>
+.dialog-confirmar-pagas .q-dialog__title {
+  text-align: center;
+}
+
+.dialog-confirmar-pagas .q-card__actions {
+  justify-content: center;
+}
+</style>
