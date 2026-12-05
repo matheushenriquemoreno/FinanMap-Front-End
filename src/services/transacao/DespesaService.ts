@@ -36,6 +36,22 @@ class DespesaService extends TransacaoServiceBase<DespesaCreate, DespesaResult> 
     });
   }
 
+  /** Marca a despesa como paga. Só informativo na listagem: não afeta totais. A API responde com corpo vazio. */
+  async marcarPaga(id: string): Promise<void> {
+    return this.requestWithLoading(async () => {
+      await this.axios.post(`${this.baseUrl}/${id}/marcar-paga`);
+      notificar('Despesa marcada como paga!');
+    });
+  }
+
+  /** Desmarca a despesa como paga, voltando-a a pendente. A API responde com corpo vazio. */
+  async desmarcarPaga(id: string): Promise<void> {
+    return this.requestWithLoading(async () => {
+      await this.axios.post(`${this.baseUrl}/${id}/desmarcar-paga`);
+      notificar('Despesa desmarcada como paga!');
+    });
+  }
+
 }
 
 export default function getDespesaService() {
