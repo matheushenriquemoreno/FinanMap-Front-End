@@ -41,6 +41,18 @@
             @click="() => excluirRegistrosSelecionados()"
           />
           <q-btn
+            v-if="
+              existeRegistroSelecionados &&
+              compartilhamentoStore.podeEditar &&
+              existeSelecionadaNaoPaga
+            "
+            color="primary"
+            icon="check_circle"
+            @click="() => marcarSelecionadasComoPagas()"
+          >
+            <q-tooltip>Marcar como pagas</q-tooltip>
+          </q-btn>
+          <q-btn
             v-if="existeRegistroSelecionados === false && compartilhamentoStore.podeEditar"
             color="primary"
             icon="add"
@@ -407,6 +419,29 @@ async function alternarPaga(despesa: DespesaResult) {
   }
 }
 
+// Marca como pagas, em lote, só as despesas selecionadas que ainda não estão
+// pagas — as já pagas são puladas, sem nova chamada à API. A seleção só
+// existe nas linhas principais (filhas têm show-selected=false), então uma
+// agrupadora marcada faz as filhas aparecerem como pagas visualmente, como
+// já acontece no toggle individual. Sem confirmação (é reversível pelo
+// toggle individual e não apaga nada) e sem afetar nenhum total/contagem:
+// é só informativo na listagem. Uma única notificação no final, pelo
+// service; depois recarrega o relatório (que limpa a seleção).
+async function marcarSelecionadasComoPagas() {
+  if (!compartilhamentoStore.podeEditar) return;
+
+  const naoPagas = registrosSelecionados.value.filter((d) => d.paga !== true && d.id);
+  if (naoPagas.length === 0) return;
+
+  try {
+    await despesaservice.marcarPagasEmLote(naoPagas.map((d) => d.id!));
+  } catch {
+    // O service já notifica o erro; recarrega para mostrar o estado real.
+  } finally {
+    await getReportAcumulado();
+  }
+}
+
 function fecharModal() {
   abriModal.value = false;
   ehEdicao.value = false;
@@ -487,5 +522,9 @@ const obterIdsRegistrosSelecionados = computed(() => {
 
 const existeRegistroSelecionados = computed(() => {
   return registrosSelecionados.value.length >= 1;
+});
+
+const existeSelecionadaNaoPaga = computed(() => {
+  return registrosSelecionados.value.some((d) => d.paga !== true);
 });
 </script>
