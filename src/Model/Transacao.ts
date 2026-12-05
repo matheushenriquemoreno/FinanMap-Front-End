@@ -39,7 +39,11 @@ export interface DespesaResult extends TransacaoResult {
   idDespesaAgrupadora: string;
   agrupadora: DespesaResult | null;
   despesasFilhas?: DespesaResult[];
-  
+
+  // Informativo na listagem: não afeta totais/contagens. Ausente em
+  // documentos antigos = não paga (fallback false no front).
+  paga?: boolean;
+
   despesaOrigemId?: string;
   isParcelado: boolean;
   isRecorrente: boolean;

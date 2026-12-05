@@ -67,6 +67,7 @@
             @excluir="excluir"
             @alterarValor="alterarValor"
             @expandir="buscarDespesasAgrupadas"
+            @alternarPaga="alternarPaga"
           />
         </q-tr>
         <!-- região que vai abrir uma nova linha com toda a listagem de despesa da despesa agrupadora -->
@@ -81,9 +82,11 @@
             :props="getPropsRow(props, despesa)"
             :show-selected="false"
             :pode-editar="compartilhamentoStore.podeEditar"
+            :agrupadora-paga="props.row.paga ?? false"
             @editar="abriModalEditarDespesa"
             @excluir="excluir"
             @alterarValor="(id, valor) => alterarValor(id, valor, true)"
+            @alternarPaga="alternarPaga"
           />
         </tr>
       </template>
@@ -211,6 +214,15 @@ async function getReportAcumulado() {
 
     const resultDespesas = report.despesas ?? [];
 
+    // O campo `paga` vem do relatório; documentos antigos não o têm.
+    // Fallback false = não paga, para não tratar ausência como paga.
+    for (const despesa of resultDespesas) {
+      despesa.paga = despesa.paga ?? false;
+      for (const filha of despesa.despesasFilhas ?? []) {
+        filha.paga = filha.paga ?? false;
+      }
+    }
+
     const idsExpandidos = Array.from(despesasExpandidas.value);
 
     for (const despesaId of idsExpandidos) {
@@ -220,6 +232,9 @@ async function getReportAcumulado() {
       );
       if (despesaAgrupada) {
         const despesasDaAgrupada = await despesaservice.getDespesasAgrupadas(despesaId);
+        for (const filha of despesasDaAgrupada) {
+          filha.paga = filha.paga ?? false;
+        }
         despesaAgrupada.despesasFilhas = despesasDaAgrupada;
       } else {
         // Remove do conjunto se não existe mais
@@ -371,6 +386,27 @@ function abriModalAdicionar(isEdit = false) {
   ehEdicao.value = isEdit;
 }
 
+// Marca/desmarca a despesa como paga, só para a despesa clicada — inclusive
+// quando ela é filha de uma agrupadora paga (o `paga` da filha é o dela, o
+// visual herdado da agrupadora não muda o que é enviado à API). Não afeta
+// nenhuma contagem/total: é só informativo na listagem. Sem confirmação,
+// só a notificação do service; depois recarrega o relatório.
+async function alternarPaga(despesa: DespesaResult) {
+  if (!compartilhamentoStore.podeEditar || !despesa.id) return;
+
+  try {
+    if (despesa.paga) {
+      await despesaservice.desmarcarPaga(despesa.id);
+    } else {
+      await despesaservice.marcarPaga(despesa.id);
+    }
+  } catch {
+    // O service já notifica o erro; recarrega para mostrar o estado real.
+  } finally {
+    await getReportAcumulado();
+  }
+}
+
 function fecharModal() {
   abriModal.value = false;
   ehEdicao.value = false;
@@ -384,6 +420,10 @@ async function buscarDespesasAgrupadas(id: string, expandir = true) {
 
   if (expandir) {
     const despesasDaAgrupada = await despesaservice.getDespesasAgrupadas(id);
+
+    for (const filha of despesasDaAgrupada) {
+      filha.paga = filha.paga ?? false;
+    }
 
     const indexAgrupadora = despesas.value.findIndex((x) => x.id === id);
     const agrupadora = despesas.value[indexAgrupadora]!;
