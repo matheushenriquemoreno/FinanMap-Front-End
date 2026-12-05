@@ -27,7 +27,8 @@
       </template>
 
       <template v-slot:top-right>
-        <section class="q-gutter-sm">
+        <!-- Desktop: botões de ação em lote inline, como antes -->
+        <section v-if="$q.screen.gt.xs" class="q-gutter-sm">
           <q-btn
             v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
             color="primary"
@@ -54,6 +55,62 @@
           </q-btn>
           <q-btn
             v-if="existeRegistroSelecionados === false && compartilhamentoStore.podeEditar"
+            color="primary"
+            icon="add"
+            @click="() => abriModalAdicionar()"
+            :loading="useGerenciamentoMensal.loading"
+          />
+        </section>
+        <!-- Mobile: um único botão de menu com as ações em lote, para os
+             três botões não caírem numa segunda linha abaixo da pesquisa -->
+        <section
+          v-else-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
+          class="q-gutter-sm"
+        >
+          <q-btn-dropdown round dense color="primary" icon="more_vert">
+            <q-list bordered separator>
+              <q-item
+                clickable
+                v-ripple
+                v-close-popup
+                @click="() => enviarRegistrosSelecionadosParaProximoMes()"
+              >
+                <q-item-section class="text-weight-medium"
+                  >Enviar para o próximo mês</q-item-section
+                >
+                <q-item-section avatar>
+                  <q-icon size="md" color="primary" name="date_range" />
+                </q-item-section>
+              </q-item>
+              <q-item
+                clickable
+                v-ripple
+                v-close-popup
+                @click="() => excluirRegistrosSelecionados()"
+              >
+                <q-item-section class="text-weight-medium">Excluir selecionados</q-item-section>
+                <q-item-section avatar>
+                  <q-icon size="md" color="red" name="delete_forever" />
+                </q-item-section>
+              </q-item>
+              <q-item
+                v-if="existeSelecionadaNaoPaga"
+                clickable
+                v-ripple
+                v-close-popup
+                @click="() => marcarSelecionadasComoPagas()"
+              >
+                <q-item-section class="text-weight-medium">Marcar como pagas</q-item-section>
+                <q-item-section avatar>
+                  <q-icon size="md" color="positive" name="check_circle" />
+                </q-item-section>
+              </q-item>
+            </q-list>
+          </q-btn-dropdown>
+        </section>
+        <!-- Mobile, sem seleção: só o botão de adicionar -->
+        <section v-else-if="compartilhamentoStore.podeEditar" class="q-gutter-sm">
+          <q-btn
             color="primary"
             icon="add"
             @click="() => abriModalAdicionar()"
