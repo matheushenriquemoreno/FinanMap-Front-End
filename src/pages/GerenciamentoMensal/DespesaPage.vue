@@ -19,7 +19,14 @@
       v-model:selected="registrosSelecionados"
     >
       <template v-slot:top-left>
-        <q-input dense debounce="300" label="Descrição" color="primary" v-model="filter">
+        <q-input
+          dense
+          debounce="300"
+          label="Descrição"
+          color="primary"
+          v-model="filter"
+          class="tabela-transacao__busca"
+        >
           <template v-slot:append>
             <q-icon name="search" />
           </template>
@@ -28,7 +35,7 @@
 
       <template v-slot:top-right>
         <!-- Desktop: botões de ação em lote inline, como antes -->
-        <section v-if="$q.screen.gt.xs" class="q-gutter-sm">
+        <section v-if="$q.screen.gt.xs" class="tabela-transacao__acoes">
           <q-btn
             v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
             color="primary"
@@ -65,7 +72,7 @@
              três botões não caírem numa segunda linha abaixo da pesquisa -->
         <section
           v-else-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
-          class="q-gutter-sm"
+          class="tabela-transacao__acoes"
         >
           <!-- q-btn comum quadrado: o q-btn-dropdown esticava o botão numa
                pílula oval larga por causa da seta do dropdown; o redondo
@@ -114,7 +121,7 @@
           </q-btn>
         </section>
         <!-- Mobile, sem seleção: só o botão de adicionar -->
-        <section v-else-if="compartilhamentoStore.podeEditar" class="q-gutter-sm">
+        <section v-else-if="compartilhamentoStore.podeEditar" class="tabela-transacao__acoes">
           <q-btn
             color="primary"
             icon="add"
@@ -187,6 +194,7 @@
     v-model:model-value="abriModalCriarRegistroProximoMes"
     :ids-transacao="obterIdsRegistrosSelecionados"
     :tipo-categoria-transacao="TipoCategoriaETransacao.Despesa"
+    @replicado="aoReplicarRegistros"
   />
 </template>
 
@@ -203,6 +211,7 @@ import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import getDespesaService from 'src/services/transacao/DespesaService';
+import { periodoAbrangeMes } from 'src/helpers/ReplicarTransacaoHelper.mjs';
 import GerenciamentoMensalPageIndex from './GerenciamentoMensalPageIndex.vue';
 
 // services
@@ -655,6 +664,13 @@ function excluirRegistrosSelecionados() {
 
 function enviarRegistrosSelecionadosParaProximoMes() {
   abriModalCriarRegistroProximoMes.value = true;
+}
+
+async function aoReplicarRegistros(payload: { periodoInicial: Date; periodoFinal: Date }) {
+  registrosSelecionados.value = [];
+  if (periodoAbrangeMes(payload.periodoInicial, payload.periodoFinal, useGerenciamentoMensal.mesAtual)) {
+    await getReportAcumulado();
+  }
 }
 
 const obterIdsRegistrosSelecionados = computed(() => {

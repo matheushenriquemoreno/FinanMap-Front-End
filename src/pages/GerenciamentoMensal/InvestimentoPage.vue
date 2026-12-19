@@ -18,7 +18,14 @@
       v-model:selected="registrosSelecionados"
     >
       <template v-slot:top-left>
-        <q-input dense debounce="300" label="Descrição" color="primary" v-model="filter">
+        <q-input
+          dense
+          debounce="300"
+          label="Descrição"
+          color="primary"
+          v-model="filter"
+          class="tabela-transacao__busca"
+        >
           <template v-slot:append>
             <q-icon name="search" />
           </template>
@@ -26,7 +33,7 @@
       </template>
 
       <template v-slot:top-right>
-        <section class="q-gutter-md">
+        <section class="tabela-transacao__acoes">
           <q-btn
             v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
             color="primary"
@@ -166,6 +173,7 @@
     v-model:model-value="abriModalCriarRegistroProximoMes"
     :ids-transacao="obterIdsRegistrosSelecionados"
     :tipo-categoria-transacao="TipoCategoriaETransacao.Investimento"
+    @replicado="aoReplicarRegistros"
   />
 </template>
 
@@ -184,6 +192,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import getInvestimentoService from 'src/services/transacao/InvestimentoService';
 import IconesGerenciamentoMensal from 'src/helpers/IconesGerenciamentoMensal';
+import { periodoAbrangeMes } from 'src/helpers/ReplicarTransacaoHelper.mjs';
 
 // services
 const investimentoservice = getInvestimentoService();
@@ -345,6 +354,13 @@ function excluirRegistrosSelecionados() {
 
 function enviarRegistrosSelecionadosParaProximoMes() {
   abriModalCriarRegistroProximoMes.value = true;
+}
+
+async function aoReplicarRegistros(payload: { periodoInicial: Date; periodoFinal: Date }) {
+  registrosSelecionados.value = [];
+  if (periodoAbrangeMes(payload.periodoInicial, payload.periodoFinal, useGerenciamentoMensal.mesAtual)) {
+    await getReportAcumulado();
+  }
 }
 
 const obterIdsRegistrosSelecionados = computed(() => {
