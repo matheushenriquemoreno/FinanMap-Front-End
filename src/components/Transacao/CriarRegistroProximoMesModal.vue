@@ -29,7 +29,7 @@
 
       <q-separator class="replicar-modal__separator" />
 
-      <q-form @submit.prevent="handleCriarRegistroProximoMes">
+      <q-form class="replicar-modal__form" @submit.prevent="handleCriarRegistroProximoMes">
         <q-card-section class="replicar-modal__body q-gutter-y-md">
           <!-- Seleção de duração (atalhos + seletor completo 1 a 18 meses) -->
           <div class="replicar-section">
@@ -360,11 +360,22 @@ async function handleCriarRegistroProximoMes() {
 
 <style scoped>
 .replicar-modal {
+  display: flex;
+  flex-direction: column;
   width: min(610px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
   border-radius: 18px;
   overflow: hidden;
   border: 1px solid rgba(45, 55, 72, 0.12);
+}
+
+.replicar-modal__form {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
 }
 
 .replicar-modal--dark {
@@ -374,6 +385,7 @@ async function handleCriarRegistroProximoMes() {
 
 .replicar-modal__header {
   padding: 20px 24px 14px;
+  flex: 0 0 auto;
 }
 
 .replicar-modal__title {
@@ -400,6 +412,10 @@ async function handleCriarRegistroProximoMes() {
 
 .replicar-modal__body {
   padding: 20px 24px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .replicar-section__label {
@@ -667,6 +683,7 @@ async function handleCriarRegistroProximoMes() {
 .replicar-modal__actions {
   padding: 14px 24px 18px;
   gap: 10px;
+  flex: 0 0 auto;
 }
 
 .replicar-modal__cancel {
@@ -692,6 +709,15 @@ async function handleCriarRegistroProximoMes() {
     padding-right: 16px;
   }
 
+  .inicio-toggle-btn {
+    margin-left: -8px;
+  }
+
+  .replicar-resumo__eyebrow {
+    font-size: 10.5px;
+    letter-spacing: 0.04em;
+  }
+
   .inicio-editor__grid {
     grid-template-columns: 1fr;
   }
@@ -705,9 +731,15 @@ async function handleCriarRegistroProximoMes() {
     align-items: stretch;
   }
 
+  .replicar-modal__actions :deep(.q-btn) {
+    width: 100%;
+    margin-left: 0;
+  }
+
   .replicar-modal__cancel,
   .replicar-modal__submit {
     width: 100%;
+    margin-left: 0;
   }
 }
 
