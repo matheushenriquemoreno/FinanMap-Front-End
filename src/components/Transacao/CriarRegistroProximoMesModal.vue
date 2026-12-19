@@ -97,12 +97,14 @@
                   <InputSelectMes
                     v-model:model-value="periodoInicial.mes"
                     label="Mês inicial"
+                    outlined
                     :styled="selectStyled"
                     class="inicio-editor__field"
                   />
                   <InputSelectAno
                     v-model:model-value="periodoInicial.ano"
                     label="Ano inicial"
+                    outlined
                     :styled="selectStyled"
                     class="inicio-editor__field"
                   />
@@ -358,7 +360,7 @@ async function handleCriarRegistroProximoMes() {
 
 <style scoped>
 .replicar-modal {
-  width: min(560px, calc(100vw - 32px));
+  width: min(610px, calc(100vw - 32px));
   max-width: calc(100vw - 32px);
   border-radius: 18px;
   overflow: hidden;
@@ -413,12 +415,12 @@ async function handleCriarRegistroProximoMes() {
 .preset-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 6px;
 }
 
 .preset-chip {
   min-height: 36px;
-  padding: 0 14px;
+  padding: 0 12px;
   border-radius: 999px;
   font-size: 13px;
   font-weight: 600;
