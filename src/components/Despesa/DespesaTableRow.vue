@@ -1,12 +1,17 @@
 <template>
-  <q-td key="categoriaNome">
+  <q-td key="categoriaNome" :class="{ 'despesa-paga': exibicaoPaga }">
     <q-checkbox v-if="showSelected && !propsLocal.row.despesaOrigemId" v-model="propsLocal.selected" />
     <q-icon v-else-if="showSelected && propsLocal.row.despesaOrigemId" name="lock" color="grey" size="xs">
       <q-tooltip>Despesas em lote devem ser excluídas individualmente</q-tooltip>
     </q-icon>
   </q-td>
 
-  <q-td key="categoriaNome">
+  <q-td
+    key="categoriaNome"
+    :class="{ 'despesa-paga': exibicaoPaga }"
+    @dblclick="onDuploClique"
+    @touchend="onToque"
+  >
     <div class="coluna-nome-categoria">
       <q-btn
         v-if="propsLocal.row.ehDespesaAgrupadora"
@@ -34,8 +39,35 @@
     </div>
   </q-td>
 
-  <q-td key="descricao" class="no-pointer-events coluna-descricao">
-    <span>{{ propsLocal.row.descricao }}</span>
+  <!--
+    A célula de descrição tinha `no-pointer-events` desde a criação das
+    despesas agrupadas (ee773bd), sem nenhum `@click` na linha para justificar.
+    Foi removida para o duplo clique funcionar aqui; a seleção continua só
+    pelo checkbox e o valor continua editável só pela sua própria célula.
+  -->
+  <q-td
+    key="descricao"
+    class="coluna-descricao cursor-pointer"
+    :class="{ 'despesa-paga': exibicaoPaga }"
+    @dblclick="onDuploClique"
+    @touchend="onToque"
+  >
+    <span
+      >{{ propsLocal.row.descricao }}
+      <q-tooltip>{{
+        estaPaga
+          ? 'Duplo clique para desmarcar como paga'
+          : 'Duplo clique para marcar como paga'
+      }}</q-tooltip>
+    </span>
+    <q-badge v-if="exibicaoPaga" color="positive" class="q-ml-sm align-middle">
+      <q-icon name="check" size="12px" class="q-mr-xs" /> Paga
+      <q-tooltip>Despesa paga</q-tooltip>
+    </q-badge>
+    <q-badge v-else color="grey-7" outline class="q-ml-sm align-middle">
+      Pendente
+      <q-tooltip>Despesa ainda não paga</q-tooltip>
+    </q-badge>
     <q-badge v-if="propsLocal.row.isParcelado" color="indigo" class="q-ml-sm align-middle">
       {{ propsLocal.row.parcelaAtual }}/{{ propsLocal.row.totalParcelas }}
       <q-tooltip>Compra Parcelada</q-tooltip>
@@ -46,7 +78,13 @@
   </q-td>
 
   <!-- Editar Valor -->
-  <q-td key="valor" :class="podeEditar && !propsLocal.row.despesaOrigemId ? 'cursor-pointer' : ''">
+  <q-td
+    key="valor"
+    :class="[
+      podeEditar && !propsLocal.row.despesaOrigemId ? 'cursor-pointer' : '',
+      { 'despesa-paga': exibicaoPaga },
+    ]"
+  >
     <ValorPadraoBR :valor="propsLocal.row.valor" />
     <q-popup-edit
       v-if="podeEditar && !propsLocal.row.despesaOrigemId"
@@ -77,7 +115,7 @@
     </q-tooltip>
   </q-td>
   <!-- Ações -->
-  <q-td key="acoes" class="text-center">
+  <q-td key="acoes" class="text-center" :class="{ 'despesa-paga': exibicaoPaga }">
     <section class="q-gutter-sm" v-if="$q.screen.gt.xs && podeEditar">
       <q-btn
         style="font-size: 11px"
@@ -90,6 +128,17 @@
         <q-tooltip transition-show="scale" transition-hide="scale" class="bg-primary"
           >Editar</q-tooltip
         >
+      </q-btn>
+      <q-btn
+        round
+        style="font-size: 11px"
+        :color="estaPaga ? 'grey-7' : 'positive'"
+        :icon="estaPaga ? 'undo' : 'check_circle'"
+        @click="alternarPagaDespesa"
+      >
+        <q-tooltip transition-show="scale" transition-hide="scale" :class="estaPaga ? 'bg-grey-7' : 'bg-positive'">{{
+          estaPaga ? 'Desmarcar como paga' : 'Marcar como paga'
+        }}</q-tooltip>
       </q-btn>
       <q-btn
         round
@@ -112,6 +161,18 @@
               <q-icon size="md" color="primary" name="edit_note" />
             </q-item-section>
           </q-item>
+          <q-item clickable v-ripple @click="alternarPagaDespesa">
+            <q-item-section class="text-weight-medium">{{
+              estaPaga ? 'Desmarcar como paga' : 'Marcar como paga'
+            }}</q-item-section>
+            <q-item-section avatar>
+              <q-icon
+                size="md"
+                :color="estaPaga ? 'grey-7' : 'positive'"
+                :name="estaPaga ? 'undo' : 'check_circle'"
+              />
+            </q-item-section>
+          </q-item>
           <q-item clickable v-ripple @click="excluirDespesa">
             <q-item-section class="text-weight-medium">Excluir</q-item-section>
             <q-item-section avatar>
@@ -130,7 +191,7 @@ import { useQuasar } from 'quasar';
 import ValorPadraoBR from 'src/components/ValorPadraoBR.vue';
 import type { DespesaResult } from 'src/Model/Transacao';
 import type { NamedColor } from 'quasar';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 const $q = useQuasar();
 
@@ -156,9 +217,17 @@ const props = defineProps<{
   props: RowProps;
   showSelected: boolean;
   podeEditar?: boolean;
+  // Filhas de uma agrupadora paga aparecem como pagas, mas o `paga` delas
+  // não muda e nenhuma chamada à API é feita por elas (só visual).
+  agrupadoraPaga?: boolean;
 }>();
 
 const { podeEditar = true } = props;
+
+// `paga` da própria despesa (o que decide qual endpoint chamar) e o que é
+// exibido na linha (própria paga OU agrupadora paga, só visual).
+const estaPaga = computed(() => props.props.row.paga === true);
+const exibicaoPaga = computed(() => estaPaga.value || props.agrupadoraPaga === true);
 
 const propsLocal = computed({
   get() {
@@ -175,6 +244,7 @@ const emit = defineEmits<{
   (e: 'excluir', id: string): void;
   (e: 'alterarValor', id: string, valor: number): void;
   (e: 'expandir', id: string, expand: boolean): void;
+  (e: 'alternarPaga', despesa: DespesaResult): void;
   (e: 'update:modelValue', value: any): void;
 }>();
 
@@ -188,6 +258,41 @@ function editarDespesa() {
 
 function excluirDespesa() {
   emit('excluir', props.props.row.id);
+}
+
+function alternarPagaDespesa() {
+  emit('alternarPaga', props.props.row);
+}
+
+// Duplo clique / duplo toque: só na categoria e na descrição. Valor
+// (q-popup-edit), checkbox, botão de expandir e botões de ação não alternam.
+function ignorarToggleDuploClique(event: Event): boolean {
+  const target = event.target as HTMLElement | null;
+  if (!target) return true;
+  return Boolean(
+    target.closest('button, input, select, textarea, a, .q-checkbox, .q-popup-edit, .q-field'),
+  );
+}
+
+function onDuploClique(event: MouseEvent) {
+  if (ignorarToggleDuploClique(event)) return;
+  emit('alternarPaga', props.props.row);
+}
+
+// `@dblclick` não dispara de forma confiável em toque: dois `touchend` em
+// menos de 300 ms na mesma linha equivalem ao duplo clique.
+const ultimoToque = ref<{ id: string | null; tempo: number }>({ id: null, tempo: 0 });
+
+function onToque(event: TouchEvent) {
+  if (ignorarToggleDuploClique(event)) return;
+  const agora = Date.now();
+  const id = props.props.row.id as string;
+  if (ultimoToque.value.id === id && agora - ultimoToque.value.tempo < 300) {
+    ultimoToque.value = { id: null, tempo: 0 };
+    emit('alternarPaga', props.props.row);
+  } else {
+    ultimoToque.value = { id, tempo: agora };
+  }
 }
 
 function onExpandClick() {
@@ -211,5 +316,11 @@ function onExpandClick() {
   overflow-wrap: break-word; /* Recomendado atualmente */
   max-width: 350px;
   min-width: 160px;
+}
+
+/* Linha paga: atenuada, no mesmo padrão do card de meta arquivada
+   (`meta-card--arquivada`, opacity 0.65). */
+.despesa-paga {
+  opacity: 0.65;
 }
 </style>

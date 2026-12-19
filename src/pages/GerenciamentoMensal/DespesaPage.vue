@@ -34,7 +34,8 @@
       </template>
 
       <template v-slot:top-right>
-        <section class="tabela-transacao__acoes">
+        <!-- Desktop: botões de ação em lote inline, como antes -->
+        <section v-if="$q.screen.gt.xs" class="tabela-transacao__acoes">
           <q-btn
             v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
             color="primary"
@@ -48,7 +49,80 @@
             @click="() => excluirRegistrosSelecionados()"
           />
           <q-btn
+            v-if="
+              existeRegistroSelecionados &&
+              compartilhamentoStore.podeEditar &&
+              existeSelecionadaNaoPaga
+            "
+            color="primary"
+            icon="check_circle"
+            @click="() => marcarSelecionadasComoPagas()"
+          >
+            <q-tooltip>Marcar como pagas</q-tooltip>
+          </q-btn>
+          <q-btn
             v-if="existeRegistroSelecionados === false && compartilhamentoStore.podeEditar"
+            color="primary"
+            icon="add"
+            @click="() => abriModalAdicionar()"
+            :loading="useGerenciamentoMensal.loading"
+          />
+        </section>
+        <!-- Mobile: um único botão de menu com as ações em lote, para os
+             três botões não caírem numa segunda linha abaixo da pesquisa -->
+        <section
+          v-else-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
+          class="tabela-transacao__acoes"
+        >
+          <!-- q-btn comum quadrado: o q-btn-dropdown esticava o botão numa
+               pílula oval larga por causa da seta do dropdown; o redondo
+               (round) foi trocado por quadrado (square) a pedido do usuário -->
+          <q-btn square dense flat icon="more_vert">
+            <q-menu>
+              <q-list bordered separator>
+                <q-item
+                  clickable
+                  v-ripple
+                  v-close-popup
+                  @click="() => enviarRegistrosSelecionadosParaProximoMes()"
+                >
+                  <q-item-section class="text-weight-medium"
+                    >Enviar para o próximo mês</q-item-section
+                  >
+                  <q-item-section avatar>
+                    <q-icon size="md" color="primary" name="date_range" />
+                  </q-item-section>
+                </q-item>
+                <q-item
+                  clickable
+                  v-ripple
+                  v-close-popup
+                  @click="() => excluirRegistrosSelecionados()"
+                >
+                  <q-item-section class="text-weight-medium">Excluir selecionados</q-item-section>
+                  <q-item-section avatar>
+                    <q-icon size="md" color="red" name="delete_forever" />
+                  </q-item-section>
+                </q-item>
+                <q-item
+                  v-if="existeSelecionadaNaoPaga"
+                  clickable
+                  v-ripple
+                  v-close-popup
+                  @click="() => marcarSelecionadasComoPagas()"
+                >
+                  <q-item-section class="text-weight-medium">Marcar como pagas</q-item-section>
+                  <q-item-section avatar>
+                    <q-icon size="md" color="positive" name="check_circle" />
+                  </q-item-section>
+                </q-item>
+            </q-list>
+            </q-menu>
+          </q-btn>
+        </section>
+        <!-- Mobile, sem seleção: só o botão de adicionar -->
+        <section v-else-if="compartilhamentoStore.podeEditar" class="tabela-transacao__acoes">
+          <q-btn
             color="primary"
             icon="add"
             @click="() => abriModalAdicionar()"
@@ -74,6 +148,7 @@
             @excluir="excluir"
             @alterarValor="alterarValor"
             @expandir="buscarDespesasAgrupadas"
+            @alternarPaga="alternarPaga"
           />
         </q-tr>
         <!-- região que vai abrir uma nova linha com toda a listagem de despesa da despesa agrupadora -->
@@ -88,9 +163,11 @@
             :props="getPropsRow(props, despesa)"
             :show-selected="false"
             :pode-editar="compartilhamentoStore.podeEditar"
+            :agrupadora-paga="props.row.paga ?? false"
             @editar="abriModalEditarDespesa"
             @excluir="excluir"
             @alterarValor="(id, valor) => alterarValor(id, valor, true)"
+            @alternarPaga="alternarPaga"
           />
         </tr>
       </template>
@@ -220,6 +297,15 @@ async function getReportAcumulado() {
 
     const resultDespesas = report.despesas ?? [];
 
+    // O campo `paga` vem do relatório; documentos antigos não o têm.
+    // Fallback false = não paga, para não tratar ausência como paga.
+    for (const despesa of resultDespesas) {
+      despesa.paga = despesa.paga ?? false;
+      for (const filha of despesa.despesasFilhas ?? []) {
+        filha.paga = filha.paga ?? false;
+      }
+    }
+
     const idsExpandidos = Array.from(despesasExpandidas.value);
 
     for (const despesaId of idsExpandidos) {
@@ -229,6 +315,9 @@ async function getReportAcumulado() {
       );
       if (despesaAgrupada) {
         const despesasDaAgrupada = await despesaservice.getDespesasAgrupadas(despesaId);
+        for (const filha of despesasDaAgrupada) {
+          filha.paga = filha.paga ?? false;
+        }
         despesaAgrupada.despesasFilhas = despesasDaAgrupada;
       } else {
         // Remove do conjunto se não existe mais
@@ -380,6 +469,130 @@ function abriModalAdicionar(isEdit = false) {
   ehEdicao.value = isEdit;
 }
 
+// Marca/desmarca a despesa como paga, só para a despesa clicada — inclusive
+// quando ela é filha de uma agrupadora paga (o `paga` da filha é o dela, o
+// visual herdado da agrupadora não muda o que é enviado à API). Não afeta
+// nenhuma contagem/total: é só informativo na listagem. Sem confirmação,
+// só a notificação do service; depois recarrega o relatório.
+async function alternarPaga(despesa: DespesaResult) {
+  if (!compartilhamentoStore.podeEditar || !despesa.id) return;
+
+  try {
+    if (despesa.paga) {
+      await despesaservice.desmarcarPaga(despesa.id);
+    } else {
+      await despesaservice.marcarPaga(despesa.id);
+    }
+  } catch {
+    // O service já notifica o erro; recarrega para mostrar o estado real.
+  } finally {
+    await getReportAcumulado();
+  }
+}
+
+// Marca como pagas, em lote, só as despesas selecionadas que ainda não estão
+// pagas — as já pagas são puladas, sem nova chamada à API. A seleção só
+// existe nas linhas principais (filhas têm show-selected=false), então uma
+// agrupadora marcada faz as filhas aparecerem como pagas visualmente, como
+// já acontece no toggle individual. Antes de marcar, abre uma confirmação
+// listando as despesas que serão marcadas (descrição e valor); cancelar não
+// chama o service, não recarrega e não limpa a seleção. Sem afetar nenhum
+// total/contagem: é só informativo na listagem. Uma única notificação no
+// final, pelo service; depois recarrega o relatório (que limpa a seleção).
+async function marcarSelecionadasComoPagas() {
+  if (!compartilhamentoStore.podeEditar) return;
+
+  const naoPagas = registrosSelecionados.value.filter((d) => d.paga !== true && d.id);
+  if (naoPagas.length === 0) return;
+
+  const confirmada = await abrirDialogConfirmarMarcarPagas(naoPagas);
+  if (!confirmada) return;
+
+  try {
+    await despesaservice.marcarPagasEmLote(naoPagas.map((d) => d.id!));
+  } catch {
+    // O service já notifica o erro; recarrega para mostrar o estado real.
+  } finally {
+    await getReportAcumulado();
+  }
+}
+
+// Escapa texto digitado pelo usuário para uso em mensagem com html: true,
+// para a descrição não injetar marcação no diálogo.
+function escaparHtml(texto: string): string {
+  return texto
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+// Mesma formatação da coluna de valor da tabela.
+function formatarValorBRL(valor: number): string {
+  return valor ? valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '';
+}
+
+// Confirmação de marcar em lote: lista as despesas que serão marcadas
+// (descrição e valor) e informa quantas selecionadas já pagas serão
+// ignoradas. Mostra no máximo 10 itens e o restante como "e mais N…".
+function abrirDialogConfirmarMarcarPagas(naoPagas: DespesaResult[]): Promise<boolean> {
+  return new Promise((resolve) => {
+    const jaPagas = registrosSelecionados.value.length - naoPagas.length;
+    const limiteLista = 10;
+    const visiveis = naoPagas.slice(0, limiteLista);
+    const restantes = naoPagas.length - visiveis.length;
+
+    const itens = visiveis
+      .map(
+        (d) =>
+          `<li style="text-align: center; padding: 4px 0;">${escaparHtml(d.descricao.trim())} — ${formatarValorBRL(d.valor)}</li>`,
+      )
+      .join('');
+
+    // Conteúdo centralizado: texto, itens e aviso de já pagas ficam todos
+    // alinhados ao centro da modal, sem marcadores na lista.
+    const mensagem =
+      `<div style="text-align: center; padding: 12px 8px; line-height: 1.7;">` +
+      `<p style="text-align: center;">${
+        naoPagas.length === 1
+          ? '1 despesa será marcada como paga:'
+          : `${naoPagas.length} despesas serão marcadas como pagas:`
+      }</p>` +
+      `<ul style="list-style: none; padding: 0; margin: 16px 0;">${itens}${
+        restantes > 0
+          ? `<li style="text-align: center; padding: 4px 0;">e mais ${restantes} ${restantes === 1 ? 'despesa' : 'despesas'}…</li>`
+          : ''
+      }</ul>` +
+      (jaPagas > 0
+        ? `<p style="text-align: center;">${
+            jaPagas === 1
+              ? '1 despesa já paga não será alterada.'
+              : `${jaPagas} despesas já pagas não serão alteradas.`
+          }</p>`
+        : '') +
+      `</div>`;
+
+    $q.dialog({
+      title: 'Marcar como pagas?',
+      message: mensagem,
+      html: true,
+      // Modal maior que o padrão: mais larga (sem estourar o celular) e
+      // com mais respiro interno.
+      style: 'width: min(600px, 94vw); padding: 12px 8px;',
+      // Classe no card do diálogo (vira cardClass no Quasar): centraliza
+      // título e botões, que o $q.dialog alinha à esquerda/direita por
+      // padrão — ver o bloco <style> no fim do arquivo.
+      class: 'dialog-confirmar-pagas',
+      ok: { label: 'Marcar como pagas' },
+      cancel: true,
+      persistent: false,
+    })
+      .onOk(() => resolve(true))
+      .onCancel(() => resolve(false));
+  });
+}
+
 function fecharModal() {
   abriModal.value = false;
   ehEdicao.value = false;
@@ -393,6 +606,10 @@ async function buscarDespesasAgrupadas(id: string, expandir = true) {
 
   if (expandir) {
     const despesasDaAgrupada = await despesaservice.getDespesasAgrupadas(id);
+
+    for (const filha of despesasDaAgrupada) {
+      filha.paga = filha.paga ?? false;
+    }
 
     const indexAgrupadora = despesas.value.findIndex((x) => x.id === id);
     const agrupadora = despesas.value[indexAgrupadora]!;
@@ -464,4 +681,23 @@ const obterIdsRegistrosSelecionados = computed(() => {
 const existeRegistroSelecionados = computed(() => {
   return registrosSelecionados.value.length >= 1;
 });
+
+const existeSelecionadaNaoPaga = computed(() => {
+  return registrosSelecionados.value.some((d) => d.paga !== true);
+});
 </script>
+
+<!-- Estilo SEM scoped: o diálogo do $q.dialog é renderizado fora do
+componente (no body), então CSS com scoped não o alcançaria. A classe é
+exclusiva da confirmação de marcar em lote, para não afetar outros
+diálogos. O $q.dialog alinha o título à esquerda e os botões à direita
+por padrão; aqui tudo fica centralizado, como o conteúdo da mensagem. -->
+<style>
+.dialog-confirmar-pagas .q-dialog__title {
+  text-align: center;
+}
+
+.dialog-confirmar-pagas .q-card__actions {
+  justify-content: center;
+}
+</style>
