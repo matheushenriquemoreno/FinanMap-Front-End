@@ -517,25 +517,14 @@ async function marcarSelecionadasComoPagas() {
   }
 }
 
-// Escapa texto digitado pelo usuário para uso em mensagem com html: true,
-// para a descrição não injetar marcação no diálogo.
-function escaparHtml(texto: string): string {
-  return texto
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-}
-
 // Mesma formatação da coluna de valor da tabela.
 function formatarValorBRL(valor: number): string {
   return valor ? valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '';
 }
 
 // Confirmação de marcar em lote: lista as despesas que serão marcadas
-// (descrição e valor) e informa quantas selecionadas já pagas serão
-// ignoradas. Mostra no máximo 10 itens e o restante como "e mais N…".
+// (descrição e valor) em texto plano e informa quantas selecionadas já pagas
+// serão ignoradas. Mostra no máximo 10 itens e o restante como "e mais N…".
 function abrirDialogConfirmarMarcarPagas(naoPagas: DespesaResult[]): Promise<boolean> {
   return new Promise((resolve) => {
     const jaPagas = registrosSelecionados.value.length - naoPagas.length;
@@ -543,45 +532,35 @@ function abrirDialogConfirmarMarcarPagas(naoPagas: DespesaResult[]): Promise<boo
     const visiveis = naoPagas.slice(0, limiteLista);
     const restantes = naoPagas.length - visiveis.length;
 
-    const itens = visiveis
-      .map(
-        (d) =>
-          `<li style="text-align: center; padding: 4px 0;">${escaparHtml(d.descricao.trim())} — ${formatarValorBRL(d.valor)}</li>`,
-      )
-      .join('');
+    const linhas: string[] = [
+      naoPagas.length === 1
+        ? '1 despesa será marcada como paga:'
+        : `${naoPagas.length} despesas serão marcadas como pagas:`,
+      '',
+      ...visiveis.map((d) => `${d.descricao.trim()} — ${formatarValorBRL(d.valor)}`),
+    ];
 
-    // Conteúdo centralizado: texto, itens e aviso de já pagas ficam todos
-    // alinhados ao centro da modal, sem marcadores na lista.
-    const mensagem =
-      `<div style="text-align: center; padding: 12px 8px; line-height: 1.7;">` +
-      `<p style="text-align: center;">${
-        naoPagas.length === 1
-          ? '1 despesa será marcada como paga:'
-          : `${naoPagas.length} despesas serão marcadas como pagas:`
-      }</p>` +
-      `<ul style="list-style: none; padding: 0; margin: 16px 0;">${itens}${
-        restantes > 0
-          ? `<li style="text-align: center; padding: 4px 0;">e mais ${restantes} ${restantes === 1 ? 'despesa' : 'despesas'}…</li>`
-          : ''
-      }</ul>` +
-      (jaPagas > 0
-        ? `<p style="text-align: center;">${
-            jaPagas === 1
-              ? '1 despesa já paga não será alterada.'
-              : `${jaPagas} despesas já pagas não serão alteradas.`
-          }</p>`
-        : '') +
-      `</div>`;
+    if (restantes > 0) {
+      linhas.push(`e mais ${restantes} ${restantes === 1 ? 'despesa' : 'despesas'}…`);
+    }
+
+    if (jaPagas > 0) {
+      linhas.push('');
+      linhas.push(
+        jaPagas === 1
+          ? '1 despesa já paga não será alterada.'
+          : `${jaPagas} despesas já pagas não serão alteradas.`,
+      );
+    }
 
     $q.dialog({
       title: 'Marcar como pagas?',
-      message: mensagem,
-      html: true,
+      message: linhas.join('\n'),
       // Modal maior que o padrão: mais larga (sem estourar o celular) e
       // com mais respiro interno.
       style: 'width: min(600px, 94vw); padding: 12px 8px;',
       // Classe no card do diálogo (vira cardClass no Quasar): centraliza
-      // título e botões, que o $q.dialog alinha à esquerda/direita por
+      // título, mensagem e botões, que o $q.dialog alinha à esquerda/direita por
       // padrão — ver o bloco <style> no fim do arquivo.
       class: 'dialog-confirmar-pagas',
       ok: { label: 'Marcar como pagas' },
@@ -695,6 +674,13 @@ por padrão; aqui tudo fica centralizado, como o conteúdo da mensagem. -->
 <style>
 .dialog-confirmar-pagas .q-dialog__title {
   text-align: center;
+}
+
+.dialog-confirmar-pagas .q-dialog__message {
+  text-align: center;
+  white-space: pre-line;
+  padding: 12px 8px;
+  line-height: 1.7;
 }
 
 .dialog-confirmar-pagas .q-card__actions {

@@ -56,6 +56,7 @@ import { useQuasar } from 'quasar';
 import type { ApexOptions } from 'apexcharts';
 import { useDashboardStore } from 'src/stores/dashboardStore';
 import obterDashboardService from 'src/services/DashboardService';
+import { criarFormatadoresSegurosApexCharts } from 'src/helpers/SanitizeUtils';
 
 const $q = useQuasar();
 const store = useDashboardStore();
@@ -67,6 +68,9 @@ const visivel = computed(
   () =>
     store.mesInicial === store.mesFinal && store.anoInicial === store.anoFinal
 );
+
+const { legendFormatter, tooltipXFormatter, tooltipYTitleFormatter } =
+  criarFormatadoresSegurosApexCharts();
 
 const series = ref<any[]>([]);
 
@@ -137,14 +141,17 @@ const chartOptions = computed<ApexOptions>(() => ({
   legend: {
     show: true,
     position: 'bottom',
+    formatter: legendFormatter,
     labels: {
       colors: $q.dark.isActive ? '#aaa' : '#666',
     },
   },
   tooltip: {
     theme: $q.dark.isActive ? 'dark' : 'light',
+    x: { formatter: tooltipXFormatter },
     y: {
       formatter: (val: number) => formatarValor(val),
+      title: { formatter: tooltipYTitleFormatter },
     },
   },
 }));

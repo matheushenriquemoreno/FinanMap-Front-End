@@ -1,4 +1,5 @@
 import { obterAuthService, type LoginResult } from './AuthService';
+import { sessionManager } from './SessionManager';
 import { isTokenExpired } from '../helpers/JwtHelper';
 
 /**
@@ -94,13 +95,11 @@ class RefreshTokenManager {
     }
 
     /**
-     * Limpa os tokens do localStorage (usado em caso de falha de autenticação)
+     * Limpa a sessão atual delegando ao SessionManager
      */
     public clearTokens(): void {
-        localStorage.removeItem('token');
-        localStorage.removeItem('refreshToken');
-        localStorage.removeItem('userName');
-        console.log('[RefreshTokenManager] Tokens limpos do localStorage');
+        sessionManager.clearSession();
+        console.log('[RefreshTokenManager] Sessão encerrada via SessionManager');
     }
 
     /**

@@ -20,6 +20,9 @@
 import type { ApexOptions } from 'apexcharts';
 import { computed, type PropType } from 'vue';
 import { useQuasar } from 'quasar';
+import { criarFormatadoresSegurosApexCharts } from 'src/helpers/SanitizeUtils';
+
+const { tooltipXFormatter, tooltipYTitleFormatter } = criarFormatadoresSegurosApexCharts();
 
 const $q = useQuasar();
 
@@ -124,9 +127,9 @@ const configuracoesGrafico = computed<ApexOptions>(() => ({
   },
   tooltip: {
     theme: $q.dark.isActive ? 'dark' : 'light',
-    x: { show: true },
+    x: { show: true, formatter: tooltipXFormatter },
     y: {
-      title: { formatter: (seriesName) => seriesName },
+      title: { formatter: tooltipYTitleFormatter },
       formatter: (val) => formatarValor(val),
     },
   },

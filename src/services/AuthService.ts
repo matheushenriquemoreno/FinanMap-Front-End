@@ -98,6 +98,25 @@ export class AuthService {
     return result.data;
   }
 
+  // Logout best-effort no backend (nunca bloqueia o encerramento local da sessão)
+  async logout(refreshToken: string | null, accessToken: string | null): Promise<void> {
+    try {
+      const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
+
+      await axios.request({
+        method: 'POST',
+        url: this.baseUrl + 'login/logout',
+        data: { refreshToken },
+        headers,
+      });
+    } catch {
+      // Logout no backend é best-effort: falhas de rede ou token expirado não impedem o logout local
+    }
+  }
+
   // Tratamento de erros específicos do login
   private handleLoginError(error: unknown): void {
     if (error instanceof AxiosError) {
