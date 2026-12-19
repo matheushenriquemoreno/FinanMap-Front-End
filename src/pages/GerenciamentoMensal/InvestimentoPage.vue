@@ -166,6 +166,7 @@
     v-model:model-value="abriModalCriarRegistroProximoMes"
     :ids-transacao="obterIdsRegistrosSelecionados"
     :tipo-categoria-transacao="TipoCategoriaETransacao.Investimento"
+    @replicado="aoReplicarRegistros"
   />
 </template>
 
@@ -184,6 +185,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import getInvestimentoService from 'src/services/transacao/InvestimentoService';
 import IconesGerenciamentoMensal from 'src/helpers/IconesGerenciamentoMensal';
+import { periodoAbrangeMes } from 'src/helpers/ReplicarTransacaoHelper.mjs';
 
 // services
 const investimentoservice = getInvestimentoService();
@@ -345,6 +347,13 @@ function excluirRegistrosSelecionados() {
 
 function enviarRegistrosSelecionadosParaProximoMes() {
   abriModalCriarRegistroProximoMes.value = true;
+}
+
+async function aoReplicarRegistros(payload: { periodoInicial: Date; periodoFinal: Date }) {
+  registrosSelecionados.value = [];
+  if (periodoAbrangeMes(payload.periodoInicial, payload.periodoFinal, useGerenciamentoMensal.mesAtual)) {
+    await getReportAcumulado();
+  }
 }
 
 const obterIdsRegistrosSelecionados = computed(() => {

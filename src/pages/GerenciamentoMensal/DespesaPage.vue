@@ -110,6 +110,7 @@
     v-model:model-value="abriModalCriarRegistroProximoMes"
     :ids-transacao="obterIdsRegistrosSelecionados"
     :tipo-categoria-transacao="TipoCategoriaETransacao.Despesa"
+    @replicado="aoReplicarRegistros"
   />
 </template>
 
@@ -126,6 +127,7 @@ import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import getDespesaService from 'src/services/transacao/DespesaService';
+import { periodoAbrangeMes } from 'src/helpers/ReplicarTransacaoHelper.mjs';
 import GerenciamentoMensalPageIndex from './GerenciamentoMensalPageIndex.vue';
 
 // services
@@ -438,6 +440,13 @@ function excluirRegistrosSelecionados() {
 
 function enviarRegistrosSelecionadosParaProximoMes() {
   abriModalCriarRegistroProximoMes.value = true;
+}
+
+async function aoReplicarRegistros(payload: { periodoInicial: Date; periodoFinal: Date }) {
+  registrosSelecionados.value = [];
+  if (periodoAbrangeMes(payload.periodoInicial, payload.periodoFinal, useGerenciamentoMensal.mesAtual)) {
+    await getReportAcumulado();
+  }
 }
 
 const obterIdsRegistrosSelecionados = computed(() => {
