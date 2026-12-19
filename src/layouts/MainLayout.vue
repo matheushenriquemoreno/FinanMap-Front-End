@@ -181,6 +181,7 @@ import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import { computed, ref, onMounted } from 'vue';
 import { useEmailStore } from 'src/stores/UserEmail-Store';
 import UsuarioService from 'src/services/UsuarioService';
+import { sessionManager } from 'src/services/SessionManager';
 import UserAvatar from 'src/components/UserAvatar.vue';
 
 const themeStore = useThemeStore();
@@ -197,15 +198,8 @@ const abrirModalConfig = ref(false);
 const username = computed(() => usuarioStore.name?.split(' ', 2).join(' ') ?? '');
 
 function handleLogout() {
-  // Remove todos os dados de autenticação do localStorage
-  localStorage.removeItem('token');
-  localStorage.removeItem('refreshToken');
-  localStorage.removeItem('userName');
-  localStorage.removeItem('userEmail');
-  usuarioStore.clearUser();
-
-  // Redireciona para a página de login
-  router.push({ name: 'LoginPage' });
+  sessionManager.clearSession({ notifyBackend: true });
+  void router.push({ name: 'LoginPage' });
 }
 
 onMounted(async () => {

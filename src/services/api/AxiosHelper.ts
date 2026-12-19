@@ -2,6 +2,7 @@ import type { AxiosError } from "axios";
 import axios from "axios";
 import { notificarErro, notificarInfo } from "../../helpers/Notificacao";
 import { refreshTokenManager } from "../RefreshTokenManager";
+import { sessionManager } from "../SessionManager";
 
 interface ApiResultError {
   errors: string[]
@@ -35,8 +36,7 @@ export function CreateIntanceAxios() {
       } catch (error) {
         console.error('[AxiosHelper] Erro durante o refresh no interceptor de requisição:', error);
         if (refreshTokenManager.shouldClearTokenOnRefreshError(error)) {
-          refreshTokenManager.clearTokens();
-          window.location.href = process.env.LOGIN_URL ?? '/login';
+          sessionManager.clearSession({ redirectToLogin: true });
           return Promise.reject(error instanceof Error ? error : new Error(String(error)));
         }
       }
@@ -184,10 +184,7 @@ function handleHttpStatusError(error: AxiosError): Promise<never> {
   // Erros de autenticação
   if (statusCode === 401) {
     notificarInfo(ERROR_MESSAGES.unauthorized);
-    localStorage.removeItem("token");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("userName");
-    window.location.href = process.env.LOGIN_URL ?? '/login';
+    sessionManager.clearSession({ redirectToLogin: true });
   }
   // Erros de autorização (permissão insuficiente)
   else if (statusCode === 403) {

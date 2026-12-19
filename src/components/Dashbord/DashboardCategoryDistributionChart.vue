@@ -66,6 +66,7 @@ import type { ApexOptions } from 'apexcharts';
 import { useDashboardStore } from 'src/stores/dashboardStore';
 import obterDashboardService from 'src/services/DashboardService';
 import { TipoCategoriaETransacao } from 'src/Model/Categoria';
+import { formatarTextoSeguroApexCharts } from 'src/helpers/SanitizeUtils';
 
 const $q = useQuasar();
 const store = useDashboardStore();
@@ -103,6 +104,7 @@ const chartOptions = computed<ApexOptions>(() => ({
   legend: {
     position: 'bottom',
     labels: { colors: $q.dark.isActive ? '#ccc' : '#555' },
+    formatter: (legendName: string) => formatarTextoSeguroApexCharts(legendName),
     markers: { shape: 'circle', offsetX: -4 },
     itemMargin: { horizontal: 16, vertical: 8 },
     fontSize: '13px',
@@ -153,7 +155,10 @@ const chartOptions = computed<ApexOptions>(() => ({
   },
   tooltip: {
     theme: $q.dark.isActive ? 'dark' : 'light',
-    y: { formatter: (val: number) => formatarValor(val) },
+    y: {
+      formatter: (val: number) => formatarValor(val),
+      title: { formatter: (seriesName: string) => formatarTextoSeguroApexCharts(seriesName) },
+    },
   },
 }));
 

@@ -55,11 +55,14 @@ import { useQuasar } from 'quasar';
 import type { ApexOptions } from 'apexcharts';
 import { useDashboardStore } from 'src/stores/dashboardStore';
 import obterDashboardService from 'src/services/DashboardService';
+import { criarFormatadoresSegurosApexCharts } from 'src/helpers/SanitizeUtils';
 
 const $q = useQuasar();
 const store = useDashboardStore();
 const service = obterDashboardService();
 const loading = ref(false);
+
+const { tooltipXFormatter, tooltipYTitleFormatter } = criarFormatadoresSegurosApexCharts();
 
 const series = ref<any[]>([]);
 const categories = ref<string[]>([]);
@@ -136,7 +139,11 @@ const chartOptions = computed<ApexOptions>(() => ({
     theme: $q.dark.isActive ? 'dark' : 'light',
     shared: true,
     intersect: false,
-    y: { formatter: (val: number) => formatarValor(val) },
+    x: { formatter: tooltipXFormatter },
+    y: {
+      formatter: (val: number) => formatarValor(val),
+      title: { formatter: tooltipYTitleFormatter },
+    },
   },
   responsive: [
     {

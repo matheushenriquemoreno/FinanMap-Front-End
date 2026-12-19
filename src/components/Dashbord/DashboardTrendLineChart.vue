@@ -67,6 +67,7 @@ import { useQuasar } from 'quasar';
 import type { ApexOptions } from 'apexcharts';
 import { useDashboardStore } from 'src/stores/dashboardStore';
 import obterDashboardService from 'src/services/DashboardService';
+import { escapeHtml } from 'src/helpers/SanitizeUtils';
 
 const $q = useQuasar();
 const store = useDashboardStore();
@@ -154,17 +155,18 @@ const chartOptions = computed<ApexOptions>(() => ({
     y: {
       formatter: (val: number) => formatarValor(val),
     },
-    custom({ series: s, seriesIndex, dataPointIndex, w }: any) {
+    custom({ series: s, dataPointIndex, w }: any) {
       const labels = ['Rendimentos', 'Despesas', 'Investimentos'];
       const colors = ['#21ba45', '#c10015', '#31ccec'];
-      const xLabel = w.globals.categoryLabels[dataPointIndex] || '';
+      const xLabel = escapeHtml(w.globals.categoryLabels[dataPointIndex] || '');
       let html = `<div class="trend-tooltip">
         <div class="trend-tooltip__header">${xLabel}</div>`;
       s.forEach((serie: number[], i: number) => {
         const val = serie[dataPointIndex] ?? 0;
+        const seriesName = escapeHtml(w.globals.seriesNames?.[i] ?? labels[i] ?? '');
         html += `<div class="trend-tooltip__row">
           <span class="trend-tooltip__dot" style="background:${colors[i]};"></span>
-          <span class="trend-tooltip__label">${labels[i]}</span>
+          <span class="trend-tooltip__label">${seriesName}</span>
           <span class="trend-tooltip__val">${formatarValor(val)}</span>
         </div>`;
       });

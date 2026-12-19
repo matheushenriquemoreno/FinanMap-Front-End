@@ -61,6 +61,14 @@ export const useCompartilhamentoStore = defineStore('compartilhamento', () => {
     localStorage.removeItem(STORAGE_KEY);
   }
 
+  function reset() {
+    meusCompartilhamentos.value = [];
+    convitesRecebidos.value = [];
+    contextoAtivo.value = null;
+    loading.value = false;
+    localStorage.removeItem(STORAGE_KEY);
+  }
+
   function restaurarContextoDoLocalStorage() {
     const proprietarioId = localStorage.getItem(STORAGE_KEY);
     if (proprietarioId) {
@@ -142,6 +150,7 @@ export const useCompartilhamentoStore = defineStore('compartilhamento', () => {
     convidar,
     responderConvite,
     atualizarPermissao,
-    revogar
+    revogar,
+    reset
   };
 });
