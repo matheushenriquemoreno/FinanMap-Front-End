@@ -19,7 +19,14 @@
       v-model:selected="registrosSelecionados"
     >
       <template v-slot:top-left>
-        <q-input dense debounce="300" label="Descrição" color="primary" v-model="filter">
+        <q-input
+          dense
+          debounce="300"
+          label="Descrição"
+          color="primary"
+          v-model="filter"
+          class="tabela-transacao__busca"
+        >
           <template v-slot:append>
             <q-icon name="search" />
           </template>
@@ -27,7 +34,7 @@
       </template>
 
       <template v-slot:top-right>
-        <section class="q-gutter-sm">
+        <section class="tabela-transacao__acoes">
           <q-btn
             v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
             color="primary"

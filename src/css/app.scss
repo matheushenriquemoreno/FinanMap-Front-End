@@ -105,6 +105,44 @@ body {
     rgba(0, 0, 0, 0.3) 0px 3px 7px -3px;
   max-height: 600px;
   transition: background-color 0.3s ease, box-shadow 0.3s ease;
+
+  .q-table__top {
+    gap: 12px;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: nowrap;
+  }
+
+  .q-table__separator {
+    display: none;
+  }
+
+  .q-table__control:first-child {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .tabela-transacao__busca {
+    width: 100%;
+    max-width: 240px;
+  }
+
+  .tabela-transacao__acoes {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 340px) {
+    .q-table__top {
+      flex-wrap: wrap;
+    }
+
+    .tabela-transacao__busca {
+      max-width: none;
+    }
+  }
 }
 
 /* ===== Celulares ===== */
