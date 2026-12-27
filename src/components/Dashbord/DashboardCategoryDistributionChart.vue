@@ -34,23 +34,36 @@
       </div>
     </q-card-section>
 
-    <q-card-section class="category-donut-card__body">
-      <div v-if="loading" class="category-donut-card__state">
-        <q-spinner color="primary" size="2.6em" />
-      </div>
+    <q-card-section class="category-donut-card__body" :aria-busy="loading">
+      <div
+        ref="bodyWrapperRef"
+        class="category-donut-card__body-wrap"
+        :style="estiloCorpoCard"
+      >
+        <div v-if="loading && !carregouInicialmente" class="category-donut-card__state">
+          <q-spinner color="primary" size="2.6em" />
+        </div>
 
-      <div v-else-if="semDados" class="category-donut-card__state category-donut-card__state--empty">
-        <q-icon
-          name="donut_large"
-          size="44px"
-          :color="$q.dark.isActive ? 'grey-7' : 'grey-4'"
-        />
-        <span class="category-donut-card__empty-text">
-          Nenhum dado para o período selecionado
-        </span>
-      </div>
+        <div
+          v-else-if="semDados"
+          class="category-donut-card__state category-donut-card__state--empty"
+          :class="{ 'category-donut-card__content--loading': loading }"
+        >
+          <q-icon
+            name="donut_large"
+            size="44px"
+            :color="$q.dark.isActive ? 'grey-7' : 'grey-4'"
+          />
+          <span class="category-donut-card__empty-text">
+            Nenhum dado para o período selecionado
+          </span>
+        </div>
 
-      <div v-else class="category-donut-card__content">
+        <div
+          v-else
+          class="category-donut-card__content"
+          :class="{ 'category-donut-card__content--loading': loading }"
+        >
         <!-- Gráfico Donut centralizado (inspiração Revenue by channel) -->
         <div class="donut-stage">
           <svg
@@ -175,6 +188,21 @@
           </button>
         </div>
       </div>
+
+        <div
+          v-if="loading && carregouInicialmente"
+          class="category-donut-card__overlay"
+          :class="
+            $q.dark.isActive
+              ? 'category-donut-card__overlay--dark'
+              : 'category-donut-card__overlay--light'
+          "
+          role="status"
+          aria-label="Carregando distribuição de categorias"
+        >
+          <q-spinner color="primary" size="2.4em" />
+        </div>
+      </div>
     </q-card-section>
   </q-card>
 </template>
@@ -203,11 +231,22 @@ const store = useDashboardStore();
 const service = obterDashboardService();
 
 const loading = ref(false);
+const carregouInicialmente = ref(false);
+const bodyWrapperRef = ref<HTMLDivElement | null>(null);
+const alturaTravada = ref<number | null>(null);
 const tipoCategoriaSelecionada = ref<TipoCategoriaETransacao>(TipoCategoriaETransacao.Despesa);
+const tipoCategoriaExibida = ref<TipoCategoriaETransacao>(TipoCategoriaETransacao.Despesa);
 const categoriasBrutas = ref<CategoriaDashboardModel[]>([]);
 const itemHoverId = ref<string | null>(null);
 const itemFixadoId = ref<string | null>(null);
 const mostrarTodas = ref(false);
+let sequenciaRequisicao = 0;
+
+const ALTURA_MINIMA_CORPO = 410;
+
+const estiloCorpoCard = computed(() =>
+  alturaTravada.value !== null ? { minHeight: `${alturaTravada.value}px` } : undefined,
+);
 
 const categoriasOptions = [
   { label: 'Rendimentos', value: TipoCategoriaETransacao.Rendimento },
@@ -225,7 +264,7 @@ const semDados = computed(() => resumo.value.exibidas.length === 0);
 
 const paletaResumo = computed(() =>
   obterPaletaCategorias(
-    tipoCategoriaSelecionada.value,
+    tipoCategoriaExibida.value,
     $q.dark.isActive,
     resumo.value.exibidas.length,
   ),
@@ -233,7 +272,7 @@ const paletaResumo = computed(() =>
 
 const paletaCompleta = computed(() =>
   obterPaletaCategorias(
-    tipoCategoriaSelecionada.value,
+    tipoCategoriaExibida.value,
     $q.dark.isActive,
     resumo.value.todas.length,
   ),
@@ -306,7 +345,7 @@ const periodoTexto = computed(() =>
 );
 
 const subtituloDinamico = computed(() => {
-  const tipoLabel = obterRotuloTipoCategoria(tipoCategoriaSelecionada.value);
+  const tipoLabel = obterRotuloTipoCategoria(tipoCategoriaExibida.value);
   return `${tipoLabel} · ${periodoTexto.value}`;
 });
 
@@ -336,28 +375,38 @@ function alternarMostrarTodas() {
 function selecionarTipo(tipo: TipoCategoriaETransacao) {
   if (tipoCategoriaSelecionada.value === tipo) return;
   tipoCategoriaSelecionada.value = tipo;
-  itemHoverId.value = null;
-  itemFixadoId.value = null;
-  mostrarTodas.value = false;
   void fetchData();
 }
 
 async function fetchData() {
+  const requisicaoAtual = ++sequenciaRequisicao;
+  const tipoSolicitado = tipoCategoriaSelecionada.value;
+
+  if (carregouInicialmente.value && bodyWrapperRef.value) {
+    alturaTravada.value = Math.max(bodyWrapperRef.value.offsetHeight, ALTURA_MINIMA_CORPO);
+  }
+
   loading.value = true;
-  itemHoverId.value = null;
-  itemFixadoId.value = null;
-  mostrarTodas.value = false;
   try {
     const resultado = await service.obterCategorias(
       store.dataInicial,
       store.dataFinal,
-      tipoCategoriaSelecionada.value,
+      tipoSolicitado,
     );
+    if (requisicaoAtual !== sequenciaRequisicao) return;
     categoriasBrutas.value = Array.isArray(resultado) ? resultado : [];
+    tipoCategoriaExibida.value = tipoSolicitado;
+    itemHoverId.value = null;
+    itemFixadoId.value = null;
+    mostrarTodas.value = false;
   } catch {
     // Erro já tratado pelo handleErrorAxios no service
   } finally {
-    loading.value = false;
+    if (requisicaoAtual === sequenciaRequisicao) {
+      loading.value = false;
+      carregouInicialmente.value = true;
+      alturaTravada.value = null;
+    }
   }
 }
 
@@ -487,11 +536,21 @@ watch(
   justify-content: center;
 }
 
+.category-donut-card__body-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 410px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .category-donut-card__state {
-  min-height: 270px;
+  min-height: 410px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: opacity 180ms ease;
 }
 
 .category-donut-card__state--empty {
@@ -510,6 +569,33 @@ watch(
   flex-direction: column;
   align-items: center;
   gap: 16px;
+  width: 100%;
+  transition: opacity 180ms ease;
+}
+
+.category-donut-card__content--loading {
+  opacity: 0.32;
+  pointer-events: none;
+  user-select: none;
+}
+
+.category-donut-card__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  z-index: 2;
+  backdrop-filter: blur(1.5px);
+}
+
+.category-donut-card__overlay--light {
+  background-color: rgba(255, 255, 255, 0.45);
+}
+
+.category-donut-card__overlay--dark {
+  background-color: rgba(30, 32, 33, 0.45);
 }
 
 .donut-stage {
@@ -734,6 +820,8 @@ watch(
 
 @media (prefers-reduced-motion: reduce) {
   .category-donut-card,
+  .category-donut-card__state,
+  .category-donut-card__content,
   .segmented-control__item,
   .donut-slice,
   .donut-list__row,

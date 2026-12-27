@@ -132,6 +132,21 @@ for (const [nome, content] of [
   assert.match(content, /prefers-reduced-motion/, `${nome} deve respeitar prefers-reduced-motion.`);
   assert.match(content, /@media\s*\(max-width:\s*640px\)/, `${nome} deve ter adaptação mobile.`);
   assert.match(content, /tabular-nums/, `${nome} deve alinhar números com tabular-nums.`);
+  assert.match(
+    content,
+    /carregouInicialmente/,
+    `${nome} deve preservar o conteúdo montado com overlay em recarregamentos para evitar layout shift.`,
+  );
+  assert.match(
+    content,
+    /alturaTravada/,
+    `${nome} deve travar a altura mínima durante o loading para evitar salto dos cards abaixo.`,
+  );
+  assert.match(
+    content,
+    /sequenciaRequisicao/,
+    `${nome} deve ignorar respostas obsoletas em trocas rápidas de categoria.`,
+  );
 }
 
 assert.match(radialCard, /calcularAneisRadiais/);
