@@ -216,7 +216,10 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import getDespesaService from 'src/services/transacao/DespesaService';
 import { periodoAbrangeMes } from 'src/helpers/ReplicarTransacaoHelper.mjs';
-import { podeMarcarPagaNoPeriodo } from 'src/helpers/DespesaPagaHelper.mjs';
+import {
+  filtrarDespesasNaoPagasSelecionadas,
+  podeMarcarPagaNoPeriodo,
+} from 'src/helpers/DespesaPagaHelper.mjs';
 import GerenciamentoMensalPageIndex from './GerenciamentoMensalPageIndex.vue';
 
 // services
@@ -552,7 +555,7 @@ async function marcarSelecionadasComoPagas() {
     return;
   }
 
-  const naoPagas = registrosSelecionados.value.filter((d) => d.paga !== true && d.id);
+  const naoPagas = filtrarDespesasNaoPagasSelecionadas(registrosSelecionados.value);
   if (naoPagas.length === 0) return;
 
   const confirmada = await abrirDialogConfirmarMarcarPagas(naoPagas);

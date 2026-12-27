@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   ehMesPosteriorAoAtual,
+  filtrarDespesasNaoPagasSelecionadas,
   podeMarcarPagaNoPeriodo,
 } from '../src/helpers/DespesaPagaHelper.mjs';
 
@@ -158,7 +159,7 @@ assert.match(
 );
 assert.match(
   despesaPage,
-  /async function marcarSelecionadasComoPagas\(\) \{[\s\S]*?registrosSelecionados\.value\.every\(\(d\) =>\s*podeMarcarPagaNoPeriodo\([\s\S]*?dataReferencia\.value,[\s\S]*?return;[\s\S]*?const naoPagas = registrosSelecionados\.value\.filter/,
+  /async function marcarSelecionadasComoPagas\(\) \{[\s\S]*?registrosSelecionados\.value\.every\(\(d\) =>\s*podeMarcarPagaNoPeriodo\([\s\S]*?dataReferencia\.value,[\s\S]*?return;[\s\S]*?const naoPagas = filtrarDespesasNaoPagasSelecionadas\(registrosSelecionados\.value\)/,
 );
 
 assert.match(despesaTableRow, /podeAlternarPaga\?: boolean/);
@@ -198,4 +199,58 @@ assert.match(
   /function onToque\(event: TouchEvent\) \{\s*if \(!podeAlternarPaga\.value \|\| ignorarToggleDuploClique\(event\)\) return;/,
 );
 
-console.log('Despesa paga em mês futuro (S1-S2): preferência de conta e bloqueio de mês futuro validados.');
+// S3 - ativação restaura o fluxo de paga em meses futuros (sem alterar dados)
+const selecionadasMistas = filtrarDespesasNaoPagasSelecionadas([
+  { id: 'paga-1', paga: true },
+  { id: 'pendente-1', paga: false },
+  { id: 'sem-flag', paga: undefined },
+  { id: '', paga: false },
+  null,
+]);
+assert.deepEqual(
+  selecionadasMistas.map((d) => d.id),
+  ['pendente-1', 'sem-flag'],
+);
+assert.deepEqual(
+  filtrarDespesasNaoPagasSelecionadas([
+    { id: 'paga-1', paga: true },
+    { id: 'paga-2', paga: true },
+  ]),
+  [],
+);
+assert.deepEqual(filtrarDespesasNaoPagasSelecionadas([]), []);
+assert.deepEqual(filtrarDespesasNaoPagasSelecionadas(), []);
+
+// A confirmação existente só recebe as não pagas e o lote só é chamado com os ids delas
+assert.match(
+  despesaPage,
+  /const confirmada = await abrirDialogConfirmarMarcarPagas\(naoPagas\);[\s\S]*?if \(!confirmada\) return;[\s\S]*?await despesaservice\.marcarPagasEmLote\(naoPagas\.map\(\(d\) => d\.id!\)\)/,
+);
+assert.match(
+  despesaPage,
+  /:agrupadora-paga="props\.row\.paga \?\? false"/,
+  'Filhas devem continuar herdando apenas o visual da agrupadora paga.',
+);
+assert.match(
+  despesaPage,
+  /const podeAlternarPaga = computed\([\s\S]*?usuarioPreferenciasStore\.permitirMarcarComoPagaEmMesesFuturos/,
+  'O gate deve ser reativo à preferência para liberar/bloquear sem recarregar.',
+);
+
+// A store só aplica o novo valor depois do PUT bem-sucedido; falha mantém o anterior
+assert.match(
+  preferenciasStore,
+  /await UsuarioService\.atualizarConfiguracaoDespesa\(valor\);[\s\S]*?permitirMarcarComoPagaEmMesesFuturos\.value = valor;[\s\S]*?return true;/,
+);
+assert.match(
+  preferenciasStore,
+  /catch \{[\s\S]*?return false;/,
+  'Falha no PUT não deve alterar o valor reativo anterior.',
+);
+assert.match(
+  informacoesConta,
+  /const salva = await preferenciasStore\.atualizarPermitirMarcarComoPagaEmMesesFuturos\(novoValor\);[\s\S]*?if \(!salva\) return;[\s\S]*?\$q\.notify\(\{[\s\S]*?type: 'positive'/,
+  'A notificação de sucesso só deve aparecer após salvar a preferência.',
+);
+
+console.log('Despesa paga em mês futuro (S1-S3): preferência, bloqueio, ativação e lote validados.');

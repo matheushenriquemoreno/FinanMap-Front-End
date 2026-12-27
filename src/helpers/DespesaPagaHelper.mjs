@@ -43,3 +43,15 @@ export function podeMarcarPagaNoPeriodo(
   if (permitirEmMesesFuturos === true) return true;
   return !ehMesPosteriorAoAtual(periodo, referencia);
 }
+
+/**
+ * Seleciona, dentre as despesas marcadas, somente as que ainda não estão
+ * pagas e possuem id — as já pagas são ignoradas sem nova chamada à API.
+ *
+ * @template {{ id?: string | null, paga?: boolean }} T
+ * @param {T[]} [despesas]
+ * @returns {T[]}
+ */
+export function filtrarDespesasNaoPagasSelecionadas(despesas = []) {
+  return despesas.filter((despesa) => despesa && despesa.id && despesa.paga !== true);
+}
