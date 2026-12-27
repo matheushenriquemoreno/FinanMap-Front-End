@@ -44,6 +44,7 @@ class SessionManager {
   private static instance: SessionManager | null = null;
   private startRenewalCallback: (() => void) | null = null;
   private stopRenewalCallback: (() => void) | null = null;
+  private resetHandlers: Array<() => void> = [];
 
   private constructor() {
     // Construtor privado para padrão Singleton
@@ -65,6 +66,16 @@ class SessionManager {
     }
     if (handlers.stop) {
       this.stopRenewalCallback = handlers.stop;
+    }
+  }
+
+  /**
+   * Registra uma store para ser resetada junto com a sessão (clearSession/startSession).
+   * Evita que o SessionManager importe stores que dependem de services do AxiosHelper.
+   */
+  public registerResetHandler(handler: () => void): void {
+    if (!this.resetHandlers.includes(handler)) {
+      this.resetHandlers.push(handler);
     }
   }
 
@@ -134,6 +145,10 @@ class SessionManager {
 
     useCompartilhamentoStore().reset();
     useDashboardStore().reset();
+
+    for (const resetHandler of this.resetHandlers) {
+      resetHandler();
+    }
   }
 }
 

@@ -52,7 +52,8 @@
             v-if="
               existeRegistroSelecionados &&
               compartilhamentoStore.podeEditar &&
-              existeSelecionadaNaoPaga
+              existeSelecionadaNaoPaga &&
+              podeAlternarPaga
             "
             color="primary"
             icon="check_circle"
@@ -105,7 +106,7 @@
                   </q-item-section>
                 </q-item>
                 <q-item
-                  v-if="existeSelecionadaNaoPaga"
+                  v-if="existeSelecionadaNaoPaga && podeAlternarPaga"
                   clickable
                   v-ripple
                   v-close-popup
@@ -144,6 +145,7 @@
             v-bind:props="props"
             :show-selected="true"
             :pode-editar="compartilhamentoStore.podeEditar"
+            :pode-alternar-paga="podeAlternarPaga"
             @editar="abriModalEditarDespesa"
             @excluir="excluir"
             @alterarValor="alterarValor"
@@ -163,6 +165,7 @@
             :props="getPropsRow(props, despesa)"
             :show-selected="false"
             :pode-editar="compartilhamentoStore.podeEditar"
+            :pode-alternar-paga="podeAlternarPaga"
             :agrupadora-paga="props.row.paga ?? false"
             @editar="abriModalEditarDespesa"
             @excluir="excluir"
@@ -208,10 +211,15 @@ import { TipoCategoriaETransacao } from 'src/Model/Categoria';
 import { obterAcumuladoMensalReport } from 'src/services/AcumuladoMensalService';
 import { useGerenciamentoMensalStore } from 'src/stores/GerenciamentoMensal-store';
 import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
-import { computed, onMounted, ref, watch } from 'vue';
+import { useUsuarioPreferenciasStore } from 'src/stores/usuario-preferencias-store';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import getDespesaService from 'src/services/transacao/DespesaService';
 import { periodoAbrangeMes } from 'src/helpers/ReplicarTransacaoHelper.mjs';
+import {
+  filtrarDespesasNaoPagasSelecionadas,
+  podeMarcarPagaNoPeriodo,
+} from 'src/helpers/DespesaPagaHelper.mjs';
 import GerenciamentoMensalPageIndex from './GerenciamentoMensalPageIndex.vue';
 
 // services
@@ -267,10 +275,35 @@ const pagination = ref({
 // stores
 const useGerenciamentoMensal = useGerenciamentoMensalStore();
 const compartilhamentoStore = useCompartilhamentoStore();
+const usuarioPreferenciasStore = useUsuarioPreferenciasStore();
+
+// Referência de data reativa para o gate de mês futuro: sem ela, um computed
+// avaliado antes da meia-noite ficaria congelado depois da virada do mês.
+const INTERVALO_RELOGIO_MS = 60_000;
+const dataReferencia = ref(new Date());
+let relogioId: ReturnType<typeof setInterval> | null = null;
+
+const podeAlternarPaga = computed(() =>
+  podeMarcarPagaNoPeriodo(
+    useGerenciamentoMensal.mesAtual,
+    usuarioPreferenciasStore.permitirMarcarComoPagaEmMesesFuturos,
+    dataReferencia.value,
+  ),
+);
 
 // Methods Lifecycle
 onMounted(async () => {
+  relogioId = setInterval(() => {
+    dataReferencia.value = new Date();
+  }, INTERVALO_RELOGIO_MS);
   await getReportAcumulado();
+});
+
+onUnmounted(() => {
+  if (relogioId !== null) {
+    clearInterval(relogioId);
+    relogioId = null;
+  }
 });
 
 watch(
@@ -476,6 +509,15 @@ function abriModalAdicionar(isEdit = false) {
 // só a notificação do service; depois recarrega o relatório.
 async function alternarPaga(despesa: DespesaResult) {
   if (!compartilhamentoStore.podeEditar || !despesa.id) return;
+  if (
+    !podeMarcarPagaNoPeriodo(
+      despesa,
+      usuarioPreferenciasStore.permitirMarcarComoPagaEmMesesFuturos,
+      dataReferencia.value,
+    )
+  ) {
+    return;
+  }
 
   try {
     if (despesa.paga) {
@@ -501,8 +543,19 @@ async function alternarPaga(despesa: DespesaResult) {
 // final, pelo service; depois recarrega o relatório (que limpa a seleção).
 async function marcarSelecionadasComoPagas() {
   if (!compartilhamentoStore.podeEditar) return;
+  if (
+    !registrosSelecionados.value.every((d) =>
+      podeMarcarPagaNoPeriodo(
+        d,
+        usuarioPreferenciasStore.permitirMarcarComoPagaEmMesesFuturos,
+        dataReferencia.value,
+      ),
+    )
+  ) {
+    return;
+  }
 
-  const naoPagas = registrosSelecionados.value.filter((d) => d.paga !== true && d.id);
+  const naoPagas = filtrarDespesasNaoPagasSelecionadas(registrosSelecionados.value);
   if (naoPagas.length === 0) return;
 
   const confirmada = await abrirDialogConfirmarMarcarPagas(naoPagas);

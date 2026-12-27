@@ -180,6 +180,7 @@ import { useThemeStore } from 'src/stores/theme-store';
 import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import { computed, ref, onMounted } from 'vue';
 import { useEmailStore } from 'src/stores/UserEmail-Store';
+import { useUsuarioPreferenciasStore } from 'src/stores/usuario-preferencias-store';
 import UsuarioService from 'src/services/UsuarioService';
 import { sessionManager } from 'src/services/SessionManager';
 import UserAvatar from 'src/components/UserAvatar.vue';
@@ -187,6 +188,7 @@ import UserAvatar from 'src/components/UserAvatar.vue';
 const themeStore = useThemeStore();
 const compartilhamentoStore = useCompartilhamentoStore();
 const usuarioStore = useEmailStore();
+const usuarioPreferenciasStore = useUsuarioPreferenciasStore();
 
 function toggleLeftDrawer() {
   leftDrawerOpen.value = !leftDrawerOpen.value;
@@ -204,6 +206,7 @@ function handleLogout() {
 
 onMounted(async () => {
   themeStore.initTheme();
+  void usuarioPreferenciasStore.carregarPreferencias();
   try {
     const perfil = await UsuarioService.obterPerfil();
     usuarioStore.setUser(perfil);

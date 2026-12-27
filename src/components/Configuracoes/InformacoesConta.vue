@@ -104,6 +104,43 @@
         </q-card-section>
       </q-card>
 
+      <!-- Card Pagamento de despesas -->
+      <q-card flat bordered class="rounded-borders-xl shadow-1">
+        <q-card-section class="q-pb-none">
+          <div class="text-subtitle1 text-weight-bold flex items-center q-gutter-x-sm">
+            <q-icon name="payments" size="sm" color="primary" />
+            <span>Pagamento de despesas</span>
+          </div>
+          <div class="text-caption text-grey-7 q-mt-xs">
+            Escolha se deseja marcar despesas como pagas também em meses futuros. Por padrão, essa
+            opção fica disponível apenas para o mês atual e meses anteriores.
+          </div>
+        </q-card-section>
+
+        <q-card-section>
+          <div class="row items-center justify-between no-wrap">
+            <div class="q-pr-md">
+              <div class="text-subtitle1 text-bold">
+                Permitir marcar despesas como pagas em meses futuros
+              </div>
+              <div class="text-caption text-grey-6 q-mt-xs">
+                Quando desligado, meses futuros exibem as despesas sem status de paga e sem ações
+                de marcar ou desmarcar. O mês atual e os anteriores continuam funcionando
+                normalmente.
+              </div>
+            </div>
+            <q-toggle
+              :model-value="preferenciasStore.permitirMarcarComoPagaEmMesesFuturos"
+              color="primary"
+              :disable="preferenciasStore.carregando || preferenciasStore.salvando"
+              :loading="preferenciasStore.carregando || preferenciasStore.salvando"
+              aria-label="Permitir marcar despesas como pagas em meses futuros"
+              @update:model-value="salvarPreferenciaDespesa"
+            />
+          </div>
+        </q-card-section>
+      </q-card>
+
       <!-- Card Notificações -->
       <q-card flat bordered class="rounded-borders-xl shadow-1">
         <q-card-section class="q-pb-none">
@@ -205,6 +242,7 @@ import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import getCustoFixoService from 'src/services/CustoFixoService';
 import UsuarioService from 'src/services/UsuarioService';
 import { useEmailStore } from 'src/stores/UserEmail-Store';
+import { useUsuarioPreferenciasStore } from 'src/stores/usuario-preferencias-store';
 import { avataresDisponiveis, type AvatarId } from 'src/models/Usuario';
 import UserAvatar from 'src/components/UserAvatar.vue';
 
@@ -213,6 +251,7 @@ const $q = useQuasar();
 const service = getCustoFixoService();
 const compartilhamentoStore = useCompartilhamentoStore();
 const usuarioStore = useEmailStore();
+const preferenciasStore = useUsuarioPreferenciasStore();
 
 const loading = computed(() => !usuarioStore.name || !usuarioStore.email);
 const usuario = computed(() => ({
@@ -317,6 +356,16 @@ async function salvarConfiguracao(novoValor: boolean) {
     // Reverter localmente em caso de falha (handleErrorAxios já notifica)
     receberNotificacoes.value = !novoValor;
   }
+}
+
+async function salvarPreferenciaDespesa(novoValor: boolean) {
+  const salva = await preferenciasStore.atualizarPermitirMarcarComoPagaEmMesesFuturos(novoValor);
+  if (!salva) return;
+
+  $q.notify({
+    type: 'positive',
+    message: 'Preferência de pagamento de despesas atualizada com sucesso!',
+  });
 }
 </script>
 
