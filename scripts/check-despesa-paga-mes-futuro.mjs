@@ -120,9 +120,17 @@ assert.match(
   /UsuarioService\.atualizarConfiguracaoDespesa\(valor\)/,
 );
 
-// Ciclo de sessão e carga no layout autenticado
-assert.match(sessionManager, /useUsuarioPreferenciasStore/);
-assert.match(sessionManager, /useUsuarioPreferenciasStore\(\)\.reset\(\)/);
+// Ciclo de sessão e carga no layout autenticado: a store registra o reset no
+// SessionManager (sem ciclo de importação com o AxiosHelper).
+assert.match(sessionManager, /registerResetHandler\(handler: \(\) => void\)/);
+assert.match(sessionManager, /this\.resetHandlers\.push\(handler\)/);
+assert.match(
+  sessionManager,
+  /useDashboardStore\(\)\.reset\(\);[\s\S]*?for \(const resetHandler of this\.resetHandlers\) \{\s*resetHandler\(\);/,
+);
+assert.doesNotMatch(sessionManager, /from 'src\/stores\/usuario-preferencias-store'/);
+assert.match(preferenciasStore, /import \{ sessionManager \} from 'src\/services\/SessionManager'/);
+assert.match(preferenciasStore, /sessionManager\.registerResetHandler\(reset\)/);
 assert.match(mainLayout, /useUsuarioPreferenciasStore/);
 assert.match(mainLayout, /void usuarioPreferenciasStore\.carregarPreferencias\(\)/);
 

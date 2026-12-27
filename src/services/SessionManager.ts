@@ -4,7 +4,6 @@ import { useEmailStore } from 'src/stores/UserEmail-Store';
 import { useGerenciamentoMensalStore } from 'src/stores/GerenciamentoMensal-store';
 import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import { useDashboardStore } from 'src/stores/dashboardStore';
-import { useUsuarioPreferenciasStore } from 'src/stores/usuario-preferencias-store';
 
 /**
  * Chaves de sessão mantidas no localStorage.
@@ -45,6 +44,7 @@ class SessionManager {
   private static instance: SessionManager | null = null;
   private startRenewalCallback: (() => void) | null = null;
   private stopRenewalCallback: (() => void) | null = null;
+  private resetHandlers: Array<() => void> = [];
 
   private constructor() {
     // Construtor privado para padrão Singleton
@@ -66,6 +66,16 @@ class SessionManager {
     }
     if (handlers.stop) {
       this.stopRenewalCallback = handlers.stop;
+    }
+  }
+
+  /**
+   * Registra uma store para ser resetada junto com a sessão (clearSession/startSession).
+   * Evita que o SessionManager importe stores que dependem de services do AxiosHelper.
+   */
+  public registerResetHandler(handler: () => void): void {
+    if (!this.resetHandlers.includes(handler)) {
+      this.resetHandlers.push(handler);
     }
   }
 
@@ -135,7 +145,10 @@ class SessionManager {
 
     useCompartilhamentoStore().reset();
     useDashboardStore().reset();
-    useUsuarioPreferenciasStore().reset();
+
+    for (const resetHandler of this.resetHandlers) {
+      resetHandler();
+    }
   }
 }
 

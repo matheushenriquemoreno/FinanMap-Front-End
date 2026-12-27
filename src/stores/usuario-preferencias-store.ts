@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia';
 import { ref } from 'vue';
 import UsuarioService from 'src/services/UsuarioService';
+import { sessionManager } from 'src/services/SessionManager';
 
 export const useUsuarioPreferenciasStore = defineStore('usuario-preferencias', () => {
   const permitirMarcarComoPagaEmMesesFuturos = ref(false);
@@ -56,6 +57,8 @@ export const useUsuarioPreferenciasStore = defineStore('usuario-preferencias', (
     carregando.value = false;
     salvando.value = false;
   }
+
+  sessionManager.registerResetHandler(reset);
 
   return {
     permitirMarcarComoPagaEmMesesFuturos,
