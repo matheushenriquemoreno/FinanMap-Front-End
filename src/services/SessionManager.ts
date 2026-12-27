@@ -4,6 +4,7 @@ import { useEmailStore } from 'src/stores/UserEmail-Store';
 import { useGerenciamentoMensalStore } from 'src/stores/GerenciamentoMensal-store';
 import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import { useDashboardStore } from 'src/stores/dashboardStore';
+import { useUsuarioPreferenciasStore } from 'src/stores/usuario-preferencias-store';
 
 /**
  * Chaves de sessão mantidas no localStorage.
@@ -134,6 +135,7 @@ class SessionManager {
 
     useCompartilhamentoStore().reset();
     useDashboardStore().reset();
+    useUsuarioPreferenciasStore().reset();
   }
 }
 
