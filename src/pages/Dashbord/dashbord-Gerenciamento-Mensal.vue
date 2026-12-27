@@ -42,8 +42,8 @@
         </div>
       </div>
 
-      <!-- Category Bar + Donut -->
-      <div class="row q-col-gutter-md q-mb-lg dashboard-section dashboard-section--delay-4">
+      <!-- Category Radial + Donut -->
+      <div class="row q-col-gutter-md q-mb-lg dashboard-section dashboard-section--delay-4 items-stretch">
         <div class="col-12 col-lg-6">
           <DashboardCategoryChart />
         </div>
