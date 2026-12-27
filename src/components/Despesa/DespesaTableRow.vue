@@ -47,27 +47,29 @@
   -->
   <q-td
     key="descricao"
-    class="coluna-descricao cursor-pointer"
-    :class="{ 'despesa-paga': exibicaoPaga }"
+    class="coluna-descricao"
+    :class="[{ 'cursor-pointer': podeAlternarPaga }, { 'despesa-paga': exibicaoPaga }]"
     @dblclick="onDuploClique"
     @touchend="onToque"
   >
     <span
       >{{ propsLocal.row.descricao }}
-      <q-tooltip>{{
+      <q-tooltip v-if="podeAlternarPaga">{{
         estaPaga
           ? 'Duplo clique para desmarcar como paga'
           : 'Duplo clique para marcar como paga'
       }}</q-tooltip>
     </span>
-    <q-badge v-if="exibicaoPaga" color="positive" class="q-ml-sm align-middle">
-      <q-icon name="check" size="12px" class="q-mr-xs" /> Paga
-      <q-tooltip>Despesa paga</q-tooltip>
-    </q-badge>
-    <q-badge v-else color="grey-7" outline class="q-ml-sm align-middle">
-      Pendente
-      <q-tooltip>Despesa ainda não paga</q-tooltip>
-    </q-badge>
+    <template v-if="podeAlternarPaga">
+      <q-badge v-if="exibicaoPaga" color="positive" class="q-ml-sm align-middle">
+        <q-icon name="check" size="12px" class="q-mr-xs" /> Paga
+        <q-tooltip>Despesa paga</q-tooltip>
+      </q-badge>
+      <q-badge v-else color="grey-7" outline class="q-ml-sm align-middle">
+        Pendente
+        <q-tooltip>Despesa ainda não paga</q-tooltip>
+      </q-badge>
+    </template>
     <q-badge v-if="propsLocal.row.isParcelado" color="indigo" class="q-ml-sm align-middle">
       {{ propsLocal.row.parcelaAtual }}/{{ propsLocal.row.totalParcelas }}
       <q-tooltip>Compra Parcelada</q-tooltip>
@@ -130,6 +132,7 @@
         >
       </q-btn>
       <q-btn
+        v-if="podeAlternarPaga"
         round
         style="font-size: 11px"
         :color="estaPaga ? 'grey-7' : 'positive'"
@@ -161,7 +164,7 @@
               <q-icon size="md" color="primary" name="edit_note" />
             </q-item-section>
           </q-item>
-          <q-item clickable v-ripple @click="alternarPagaDespesa">
+          <q-item v-if="podeAlternarPaga" clickable v-ripple @click="alternarPagaDespesa">
             <q-item-section class="text-weight-medium">{{
               estaPaga ? 'Desmarcar como paga' : 'Marcar como paga'
             }}</q-item-section>
@@ -220,14 +223,21 @@ const props = defineProps<{
   // Filhas de uma agrupadora paga aparecem como pagas, mas o `paga` delas
   // não muda e nenhuma chamada à API é feita por elas (só visual).
   agrupadoraPaga?: boolean;
+  // Em meses futuros com a preferência desligada, o status de paga e suas
+  // ações não existem na linha (o dado `paga` permanece intacto).
+  podeAlternarPaga?: boolean;
 }>();
 
 const { podeEditar = true } = props;
 
+const podeAlternarPaga = computed(() => props.podeAlternarPaga !== false);
+
 // `paga` da própria despesa (o que decide qual endpoint chamar) e o que é
 // exibido na linha (própria paga OU agrupadora paga, só visual).
 const estaPaga = computed(() => props.props.row.paga === true);
-const exibicaoPaga = computed(() => estaPaga.value || props.agrupadoraPaga === true);
+const exibicaoPaga = computed(
+  () => podeAlternarPaga.value && (estaPaga.value || props.agrupadoraPaga === true),
+);
 
 const propsLocal = computed({
   get() {
@@ -261,6 +271,7 @@ function excluirDespesa() {
 }
 
 function alternarPagaDespesa() {
+  if (!podeAlternarPaga.value) return;
   emit('alternarPaga', props.props.row);
 }
 
@@ -275,7 +286,7 @@ function ignorarToggleDuploClique(event: Event): boolean {
 }
 
 function onDuploClique(event: MouseEvent) {
-  if (ignorarToggleDuploClique(event)) return;
+  if (!podeAlternarPaga.value || ignorarToggleDuploClique(event)) return;
   emit('alternarPaga', props.props.row);
 }
 
@@ -284,7 +295,7 @@ function onDuploClique(event: MouseEvent) {
 const ultimoToque = ref<{ id: string | null; tempo: number }>({ id: null, tempo: 0 });
 
 function onToque(event: TouchEvent) {
-  if (ignorarToggleDuploClique(event)) return;
+  if (!podeAlternarPaga.value || ignorarToggleDuploClique(event)) return;
   const agora = Date.now();
   const id = props.props.row.id as string;
   if (ultimoToque.value.id === id && agora - ultimoToque.value.tempo < 300) {

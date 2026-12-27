@@ -21,6 +21,10 @@ export interface UsuarioPerfil {
   avatarId?: string;
 }
 
+export interface DespesaConfiguracao {
+  permitirMarcarComoPagaEmMesesFuturos: boolean;
+}
+
 export function normalizarAvatarId(avatarId?: string | null): AvatarId {
   return avataresDisponiveis.some((avatar) => avatar.id === avatarId)
     ? (avatarId as AvatarId)

@@ -49,6 +49,7 @@ import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useEmailStore } from 'src/stores/UserEmail-Store';
 import { obterAuthService } from 'src/services/AuthService';
+import { sessionManager } from 'src/services/SessionManager';
 import { notificar } from 'src/helpers/Notificacao';
 
 const authService = obterAuthService();
@@ -69,10 +70,7 @@ const handleVerify = async () => {
   if (email === null) return;
   const result = await authService.verifyCode(email, code.value);
   notificar('Login realizado com sucesso!');
-  localStorage.setItem('token', result.token);
-  localStorage.setItem('refreshToken', result.refreshToken);
-  localStorage.setItem('userName', result.nomeUsuario);
-  localStorage.setItem('userEmail', email);
+  sessionManager.startSession(result, email);
   message.value = 'Email verificado com sucesso!';
   router.push('/');
 };

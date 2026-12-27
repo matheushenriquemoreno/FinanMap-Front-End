@@ -1,4 +1,5 @@
 import { refreshTokenManager } from './RefreshTokenManager';
+import { sessionManager } from './SessionManager';
 
 const CHECK_INTERVAL_MS = 60000; // Verifica a cada 1 minuto
 
@@ -11,7 +12,11 @@ class TokenRenewalService {
   private isRunning = false;
 
   private constructor() {
-    // Construtor privado para padrão Singleton
+    // Registra handlers no SessionManager evitando dependência circular
+    sessionManager.registerRenewalHandlers({
+      start: () => this.start(),
+      stop: () => this.stop(),
+    });
   }
 
   /**
@@ -102,14 +107,10 @@ class TokenRenewalService {
   }
 
   /**
-   * Trata falha na renovação - limpa dados e redireciona
+   * Trata falha na renovação - delega limpeza e redirecionamento ao SessionManager
    */
   private handleRenewalFailure(): void {
-    localStorage.removeItem('token');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('userName');
-
-    window.location.href = process.env.LOGIN_URL ?? '/login';
+    sessionManager.clearSession({ redirectToLogin: true });
   }
 }
 
