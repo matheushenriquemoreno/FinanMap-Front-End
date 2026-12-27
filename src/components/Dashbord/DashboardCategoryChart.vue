@@ -34,23 +34,36 @@
       </div>
     </q-card-section>
 
-    <q-card-section class="category-radial-card__body">
-      <div v-if="loading" class="category-radial-card__state">
-        <q-spinner color="primary" size="2.6em" />
-      </div>
+    <q-card-section class="category-radial-card__body" :aria-busy="loading">
+      <div
+        ref="bodyWrapperRef"
+        class="category-radial-card__body-wrap"
+        :style="estiloCorpoCard"
+      >
+        <div v-if="loading && !carregouInicialmente" class="category-radial-card__state">
+          <q-spinner color="primary" size="2.6em" />
+        </div>
 
-      <div v-else-if="semDados" class="category-radial-card__state category-radial-card__state--empty">
-        <q-icon
-          name="donut_large"
-          size="44px"
-          :color="$q.dark.isActive ? 'grey-7' : 'grey-4'"
-        />
-        <span class="category-radial-card__empty-text">
-          Nenhum dado para o período selecionado
-        </span>
-      </div>
+        <div
+          v-else-if="semDados"
+          class="category-radial-card__state category-radial-card__state--empty"
+          :class="{ 'category-radial-card__content--loading': loading }"
+        >
+          <q-icon
+            name="donut_large"
+            size="44px"
+            :color="$q.dark.isActive ? 'grey-7' : 'grey-4'"
+          />
+          <span class="category-radial-card__empty-text">
+            Nenhum dado para o período selecionado
+          </span>
+        </div>
 
-      <div v-else class="category-radial-card__content">
+        <div
+          v-else
+          class="category-radial-card__content"
+          :class="{ 'category-radial-card__content--loading': loading }"
+        >
         <div class="radial-layout">
           <!-- Gráfico radial concêntrico (270°, inspiração Q4 goals) -->
           <div class="radial-stage">
@@ -201,6 +214,21 @@
           </q-slide-transition>
         </div>
       </div>
+
+        <div
+          v-if="loading && carregouInicialmente"
+          class="category-radial-card__overlay"
+          :class="
+            $q.dark.isActive
+              ? 'category-radial-card__overlay--dark'
+              : 'category-radial-card__overlay--light'
+          "
+          role="status"
+          aria-label="Carregando categorias"
+        >
+          <q-spinner color="primary" size="2.4em" />
+        </div>
+      </div>
     </q-card-section>
   </q-card>
 </template>
@@ -228,11 +256,22 @@ const store = useDashboardStore();
 const service = obterDashboardService();
 
 const loading = ref(false);
+const carregouInicialmente = ref(false);
+const bodyWrapperRef = ref<HTMLDivElement | null>(null);
+const alturaTravada = ref<number | null>(null);
 const tipoCategoriaSelecionada = ref<TipoCategoriaETransacao>(TipoCategoriaETransacao.Rendimento);
+const tipoCategoriaExibida = ref<TipoCategoriaETransacao>(TipoCategoriaETransacao.Rendimento);
 const categoriasBrutas = ref<CategoriaDashboardModel[]>([]);
 const itemHoverId = ref<string | null>(null);
 const itemFixadoId = ref<string | null>(null);
 const mostrarTodas = ref(false);
+let sequenciaRequisicao = 0;
+
+const ALTURA_MINIMA_CORPO = 360;
+
+const estiloCorpoCard = computed(() =>
+  alturaTravada.value !== null ? { minHeight: `${alturaTravada.value}px` } : undefined,
+);
 
 const categoriasOptions = [
   { label: 'Rendimentos', value: TipoCategoriaETransacao.Rendimento },
@@ -250,7 +289,7 @@ const semDados = computed(() => resumo.value.exibidas.length === 0);
 
 const paleta = computed(() =>
   obterPaletaCategorias(
-    tipoCategoriaSelecionada.value,
+    tipoCategoriaExibida.value,
     $q.dark.isActive,
     resumo.value.exibidas.length,
   ),
@@ -314,7 +353,7 @@ const periodoTexto = computed(() =>
 );
 
 const subtituloDinamico = computed(() => {
-  if (loading.value || semDados.value) {
+  if (!carregouInicialmente.value || semDados.value) {
     return 'Ranking das maiores categorias no período';
   }
   const qtd = resumo.value.totalCategorias;
@@ -342,28 +381,38 @@ function alternarSelecao(id: string) {
 function selecionarTipo(tipo: TipoCategoriaETransacao) {
   if (tipoCategoriaSelecionada.value === tipo) return;
   tipoCategoriaSelecionada.value = tipo;
-  itemHoverId.value = null;
-  itemFixadoId.value = null;
-  mostrarTodas.value = false;
   void fetchData();
 }
 
 async function fetchData() {
+  const requisicaoAtual = ++sequenciaRequisicao;
+  const tipoSolicitado = tipoCategoriaSelecionada.value;
+
+  if (carregouInicialmente.value && bodyWrapperRef.value) {
+    alturaTravada.value = Math.max(bodyWrapperRef.value.offsetHeight, ALTURA_MINIMA_CORPO);
+  }
+
   loading.value = true;
-  itemHoverId.value = null;
-  itemFixadoId.value = null;
-  mostrarTodas.value = false;
   try {
     const resultado = await service.obterCategorias(
       store.dataInicial,
       store.dataFinal,
-      tipoCategoriaSelecionada.value,
+      tipoSolicitado,
     );
+    if (requisicaoAtual !== sequenciaRequisicao) return;
     categoriasBrutas.value = Array.isArray(resultado) ? resultado : [];
+    tipoCategoriaExibida.value = tipoSolicitado;
+    itemHoverId.value = null;
+    itemFixadoId.value = null;
+    mostrarTodas.value = false;
   } catch {
     // Erro já tratado pelo handleErrorAxios no service
   } finally {
-    loading.value = false;
+    if (requisicaoAtual === sequenciaRequisicao) {
+      loading.value = false;
+      carregouInicialmente.value = true;
+      alturaTravada.value = null;
+    }
   }
 }
 
@@ -493,11 +542,21 @@ watch(
   justify-content: center;
 }
 
+.category-radial-card__body-wrap {
+  position: relative;
+  width: 100%;
+  min-height: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
 .category-radial-card__state {
-  min-height: 270px;
+  min-height: 360px;
   display: flex;
   align-items: center;
   justify-content: center;
+  transition: opacity 180ms ease;
 }
 
 .category-radial-card__state--empty {
@@ -515,6 +574,32 @@ watch(
   display: flex;
   flex-direction: column;
   gap: 14px;
+  transition: opacity 180ms ease;
+}
+
+.category-radial-card__content--loading {
+  opacity: 0.32;
+  pointer-events: none;
+  user-select: none;
+}
+
+.category-radial-card__overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  z-index: 2;
+  backdrop-filter: blur(1.5px);
+}
+
+.category-radial-card__overlay--light {
+  background-color: rgba(255, 255, 255, 0.45);
+}
+
+.category-radial-card__overlay--dark {
+  background-color: rgba(30, 32, 33, 0.45);
 }
 
 .radial-layout {
@@ -798,6 +883,8 @@ watch(
 
 @media (prefers-reduced-motion: reduce) {
   .category-radial-card,
+  .category-radial-card__state,
+  .category-radial-card__content,
   .segmented-control__item,
   .radial-arc,
   .radial-pct-label,
