@@ -178,33 +178,33 @@ assert.match(
 );
 assert.match(
   despesaTableRow,
-  /<template v-if="podeAlternarPaga">\s*<q-badge v-if="exibicaoPaga"[\s\S]*?<q-badge v-else/,
-  'Badges Paga/Pendente só podem existir quando podeAlternarPaga.',
+  /<template v-if="podeAlternarPaga">[\s\S]*?despesa-status-pill--paga[\s\S]*?despesa-status-pill--pendente/,
+  'Pills Paga/Pendente só podem existir quando podeAlternarPaga.',
 );
-assert.match(despesaTableRow, /<q-tooltip v-if="podeAlternarPaga">/);
+assert.match(despesaTableRow, /<q-tooltip v-if="podeAlternarPaga && podeEditar">/);
 assert.match(
   despesaTableRow,
   /<q-btn\s*v-if="podeAlternarPaga"\s*round[\s\S]*?:icon="estaPaga \? 'undo' : 'check_circle'"/,
 );
 assert.match(
   despesaTableRow,
-  /<q-item v-if="podeAlternarPaga" clickable v-ripple @click="alternarPagaDespesa">/,
+  /<q-item[\s\S]*?v-if="podeAlternarPaga"[\s\S]*?@click="alternarPagaDespesa"/,
 );
 assert.match(
   despesaTableRow,
-  /\{ 'cursor-pointer': podeAlternarPaga \}, \{ 'despesa-paga': exibicaoPaga \}/,
+  /const podeAlternarNaLinha = computed\(\s*\(\) => podeAlternarPaga\.value && props\.podeEditar && !props\.carregandoPaga,\s*\)/,
 );
 assert.match(
   despesaTableRow,
-  /function alternarPagaDespesa\(\) \{\s*if \(!podeAlternarPaga\.value\) return;/,
+  /function alternarPagaDespesa\(\) \{\s*if \(!podeAlternarPaga\.value \|\| !props\.podeEditar \|\| props\.carregandoPaga\) return;/,
 );
 assert.match(
   despesaTableRow,
-  /function onDuploClique\(event: MouseEvent\) \{\s*if \(!podeAlternarPaga\.value \|\| ignorarToggleDuploClique\(event\)\) return;/,
+  /function onDuploClique\(event: MouseEvent\) \{\s*if \(\s*!podeAlternarPaga\.value \|\|[\s\S]*?ignorarToggleDuploClique\(event\)\s*\)/,
 );
 assert.match(
   despesaTableRow,
-  /function onToque\(event: TouchEvent\) \{\s*if \(!podeAlternarPaga\.value \|\| ignorarToggleDuploClique\(event\)\) return;/,
+  /function onToque\(event: TouchEvent\) \{\s*if \(\s*!podeAlternarPaga\.value \|\|[\s\S]*?ignorarToggleDuploClique\(event\)\s*\)/,
 );
 
 // S3 - ativação restaura o fluxo de paga em meses futuros (sem alterar dados)
