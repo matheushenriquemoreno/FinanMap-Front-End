@@ -4,8 +4,8 @@
     <q-table
       :key="useGerenciamentoMensal.mesAtual.ano + useGerenciamentoMensal.mesAtual.mes"
       title="Despesas"
-      class="tabela-transacao"
-      :rows="despesas"
+      class="tabela-transacao tabela-despesas"
+      :rows="despesasFiltradas"
       :columns="despesasColumns"
       row-key="id"
       color="primary"
@@ -18,118 +18,192 @@
       selection="multiple"
       v-model:selected="registrosSelecionados"
     >
-      <template v-slot:top-left>
-        <q-input
-          dense
-          debounce="300"
-          label="Descrição"
-          color="primary"
-          v-model="filter"
-          class="tabela-transacao__busca"
-        >
-          <template v-slot:append>
-            <q-icon name="search" />
-          </template>
-        </q-input>
-      </template>
+      <template v-slot:top>
+        <div class="tabela-despesas__topo">
+          <div class="tabela-despesas__cabecalho">
+            <q-input
+              dense
+              clearable
+              debounce="200"
+              label="Descrição ou categoria"
+              color="primary"
+              v-model="filter"
+              class="tabela-transacao__busca"
+            >
+              <template v-slot:append>
+                <q-icon name="search" />
+              </template>
+            </q-input>
 
-      <template v-slot:top-right>
-        <!-- Desktop: botões de ação em lote inline, como antes -->
-        <section v-if="$q.screen.gt.xs" class="tabela-transacao__acoes">
-          <q-btn
-            v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
-            color="primary"
-            icon="date_range"
-            @click="() => enviarRegistrosSelecionadosParaProximoMes()"
-          />
-          <q-btn
-            v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
-            color="primary"
-            icon="delete_forever"
-            @click="() => excluirRegistrosSelecionados()"
-          />
-          <q-btn
-            v-if="
-              existeRegistroSelecionados &&
-              compartilhamentoStore.podeEditar &&
-              existeSelecionadaNaoPaga &&
-              podeAlternarPaga
-            "
-            color="primary"
-            icon="check_circle"
-            @click="() => marcarSelecionadasComoPagas()"
+            <!-- Desktop: botões de ação em lote inline, como antes -->
+            <section v-if="$q.screen.gt.xs" class="tabela-transacao__acoes">
+              <q-btn
+                v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
+                color="primary"
+                icon="date_range"
+                @click="() => enviarRegistrosSelecionadosParaProximoMes()"
+              >
+                <q-tooltip>Replicar para próximos meses</q-tooltip>
+              </q-btn>
+              <q-btn
+                v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
+                color="primary"
+                icon="delete_forever"
+                @click="() => excluirRegistrosSelecionados()"
+              >
+                <q-tooltip>Excluir selecionadas</q-tooltip>
+              </q-btn>
+              <q-btn
+                v-if="
+                  existeRegistroSelecionados &&
+                  compartilhamentoStore.podeEditar &&
+                  existeSelecionadaNaoPaga &&
+                  podeAlternarPaga
+                "
+                color="positive"
+                icon="check_circle"
+                @click="() => marcarSelecionadasComoPagas()"
+              >
+                <q-tooltip>Marcar como pagas</q-tooltip>
+              </q-btn>
+              <q-btn
+                v-if="existeRegistroSelecionados === false && compartilhamentoStore.podeEditar"
+                color="primary"
+                icon="add"
+                @click="() => abriModalAdicionar()"
+                :loading="useGerenciamentoMensal.loading"
+              >
+                <q-tooltip>Adicionar despesa</q-tooltip>
+              </q-btn>
+            </section>
+            <!-- Mobile: um único botão de menu com as ações em lote, para os
+                 três botões não caírem numa segunda linha abaixo da pesquisa -->
+            <section
+              v-else-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
+              class="tabela-transacao__acoes"
+            >
+              <!-- q-btn comum quadrado: o q-btn-dropdown esticava o botão numa
+                   pílula oval larga por causa da seta do dropdown; o redondo
+                   (round) foi trocado por quadrado (square) a pedido do usuário -->
+              <q-btn square dense flat icon="more_vert">
+                <q-menu>
+                  <q-list bordered separator>
+                    <q-item
+                      clickable
+                      v-ripple
+                      v-close-popup
+                      @click="() => enviarRegistrosSelecionadosParaProximoMes()"
+                    >
+                      <q-item-section class="text-weight-medium"
+                        >Enviar para o próximo mês</q-item-section
+                      >
+                      <q-item-section avatar>
+                        <q-icon size="md" color="primary" name="date_range" />
+                      </q-item-section>
+                    </q-item>
+                    <q-item
+                      clickable
+                      v-ripple
+                      v-close-popup
+                      @click="() => excluirRegistrosSelecionados()"
+                    >
+                      <q-item-section class="text-weight-medium">Excluir selecionados</q-item-section>
+                      <q-item-section avatar>
+                        <q-icon size="md" color="red" name="delete_forever" />
+                      </q-item-section>
+                    </q-item>
+                    <q-item
+                      v-if="existeSelecionadaNaoPaga && podeAlternarPaga"
+                      clickable
+                      v-ripple
+                      v-close-popup
+                      @click="() => marcarSelecionadasComoPagas()"
+                    >
+                      <q-item-section class="text-weight-medium">Marcar como pagas</q-item-section>
+                      <q-item-section avatar>
+                        <q-icon size="md" color="positive" name="check_circle" />
+                      </q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
+            </section>
+            <!-- Mobile, sem seleção: só o botão de adicionar -->
+            <section v-else-if="compartilhamentoStore.podeEditar" class="tabela-transacao__acoes">
+              <q-btn
+                color="primary"
+                icon="add"
+                @click="() => abriModalAdicionar()"
+                :loading="useGerenciamentoMensal.loading"
+              />
+            </section>
+          </div>
+
+          <div
+            v-if="podeAlternarPaga && resumoPagamento.total > 0"
+            class="tabela-despesas__barra-status"
           >
-            <q-tooltip>Marcar como pagas</q-tooltip>
-          </q-btn>
-          <q-btn
-            v-if="existeRegistroSelecionados === false && compartilhamentoStore.podeEditar"
-            color="primary"
-            icon="add"
-            @click="() => abriModalAdicionar()"
-            :loading="useGerenciamentoMensal.loading"
-          />
-        </section>
-        <!-- Mobile: um único botão de menu com as ações em lote, para os
-             três botões não caírem numa segunda linha abaixo da pesquisa -->
-        <section
-          v-else-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
-          class="tabela-transacao__acoes"
-        >
-          <!-- q-btn comum quadrado: o q-btn-dropdown esticava o botão numa
-               pílula oval larga por causa da seta do dropdown; o redondo
-               (round) foi trocado por quadrado (square) a pedido do usuário -->
-          <q-btn square dense flat icon="more_vert">
-            <q-menu>
-              <q-list bordered separator>
-                <q-item
-                  clickable
-                  v-ripple
-                  v-close-popup
-                  @click="() => enviarRegistrosSelecionadosParaProximoMes()"
-                >
-                  <q-item-section class="text-weight-medium"
-                    >Enviar para o próximo mês</q-item-section
-                  >
-                  <q-item-section avatar>
-                    <q-icon size="md" color="primary" name="date_range" />
-                  </q-item-section>
-                </q-item>
-                <q-item
-                  clickable
-                  v-ripple
-                  v-close-popup
-                  @click="() => excluirRegistrosSelecionados()"
-                >
-                  <q-item-section class="text-weight-medium">Excluir selecionados</q-item-section>
-                  <q-item-section avatar>
-                    <q-icon size="md" color="red" name="delete_forever" />
-                  </q-item-section>
-                </q-item>
-                <q-item
-                  v-if="existeSelecionadaNaoPaga && podeAlternarPaga"
-                  clickable
-                  v-ripple
-                  v-close-popup
-                  @click="() => marcarSelecionadasComoPagas()"
-                >
-                  <q-item-section class="text-weight-medium">Marcar como pagas</q-item-section>
-                  <q-item-section avatar>
-                    <q-icon size="md" color="positive" name="check_circle" />
-                  </q-item-section>
-                </q-item>
-            </q-list>
-            </q-menu>
-          </q-btn>
-        </section>
-        <!-- Mobile, sem seleção: só o botão de adicionar -->
-        <section v-else-if="compartilhamentoStore.podeEditar" class="tabela-transacao__acoes">
-          <q-btn
-            color="primary"
-            icon="add"
-            @click="() => abriModalAdicionar()"
-            :loading="useGerenciamentoMensal.loading"
-          />
-        </section>
+            <div class="filtro-status" role="tablist" aria-label="Filtrar despesas por status de pagamento">
+              <button
+                type="button"
+                role="tab"
+                class="filtro-status__btn"
+                :class="{ 'filtro-status__btn--ativo': filtroStatus === FILTRO_STATUS_DESPESA.TODAS }"
+                :aria-selected="filtroStatus === FILTRO_STATUS_DESPESA.TODAS"
+                @click="filtroStatus = FILTRO_STATUS_DESPESA.TODAS"
+              >
+                <span>Todas</span>
+                <span class="filtro-status__contador">{{ resumoPagamento.total }}</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                class="filtro-status__btn"
+                :class="{
+                  'filtro-status__btn--ativo': filtroStatus === FILTRO_STATUS_DESPESA.PENDENTES,
+                }"
+                :aria-selected="filtroStatus === FILTRO_STATUS_DESPESA.PENDENTES"
+                @click="filtroStatus = FILTRO_STATUS_DESPESA.PENDENTES"
+              >
+                <span class="filtro-status__dot filtro-status__dot--pendente" />
+                <span>Pendentes</span>
+                <span class="filtro-status__contador">{{ resumoPagamento.pendentes }}</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                class="filtro-status__btn"
+                :class="{ 'filtro-status__btn--ativo': filtroStatus === FILTRO_STATUS_DESPESA.PAGAS }"
+                :aria-selected="filtroStatus === FILTRO_STATUS_DESPESA.PAGAS"
+                @click="filtroStatus = FILTRO_STATUS_DESPESA.PAGAS"
+              >
+                <span class="filtro-status__dot filtro-status__dot--paga" />
+                <span>Pagas</span>
+                <span class="filtro-status__contador">{{ resumoPagamento.pagas }}</span>
+              </button>
+            </div>
+
+            <div class="resumo-pagamento">
+              <span class="resumo-pagamento__texto">
+                <strong>{{ resumoPagamento.pagas }}</strong> de {{ resumoPagamento.total }}
+                {{ resumoPagamento.total === 1 ? 'paga' : 'pagas' }}
+              </span>
+              <div class="resumo-pagamento__barra" aria-hidden="true">
+                <div
+                  class="resumo-pagamento__preenchimento"
+                  :style="{ width: `${resumoPagamento.percentualPagas}%` }"
+                />
+              </div>
+              <span class="resumo-pagamento__percentual">{{ resumoPagamento.percentualPagas }}%</span>
+              <q-tooltip>
+                Pago: {{ formatarValorBRL(resumoPagamento.valorPago) || 'R$ 0,00' }} · Pendente:
+                {{ formatarValorBRL(resumoPagamento.valorPendente) || 'R$ 0,00' }}
+              </q-tooltip>
+            </div>
+          </div>
+        </div>
       </template>
 
       <template v-slot:header-cell-descricao="props">
@@ -139,13 +213,19 @@
       </template>
 
       <template v-slot:body="props">
-        <q-tr :props="props" :key="props.row.id" v-if="!props.row?.idDespesaAgrupadora">
+        <q-tr
+          :props="props"
+          :key="props.row.id"
+          v-if="!props.row?.idDespesaAgrupadora"
+          :class="obterClassesLinhaPrincipal(props.row)"
+        >
           <DespesaTableRow
             :key="props.row.id"
             v-bind:props="props"
             :show-selected="true"
             :pode-editar="compartilhamentoStore.podeEditar"
             :pode-alternar-paga="podeAlternarPaga"
+            :carregando-paga="Boolean(props.row.id && alternandoPagaIds.has(props.row.id))"
             @editar="abriModalEditarDespesa"
             @excluir="excluir"
             @alterarValor="alterarValor"
@@ -158,7 +238,7 @@
           v-show="despesasExpandidas.has(props.row.id)"
           v-for="despesa in props.row.despesasFilhas"
           :key="despesa.id!"
-          :class="$q.dark.isActive ? 'bg-grey-9' : 'bg-grey-4'"
+          :class="obterClassesLinhaFilha(despesa, props.row.paga === true)"
         >
           <DespesaTableRow
             :key="despesa.id!"
@@ -167,12 +247,38 @@
             :pode-editar="compartilhamentoStore.podeEditar"
             :pode-alternar-paga="podeAlternarPaga"
             :agrupadora-paga="props.row.paga ?? false"
+            :carregando-paga="Boolean(despesa.id && alternandoPagaIds.has(despesa.id))"
             @editar="abriModalEditarDespesa"
             @excluir="excluir"
             @alterarValor="(id, valor) => alterarValor(id, valor, true)"
             @alternarPaga="alternarPaga"
           />
         </tr>
+      </template>
+
+      <template v-slot:no-data>
+        <div class="tabela-despesas__vazio">
+          <template v-if="resumoPagamento.total > 0">
+            <q-icon
+              :name="iconeEstadoVazioFiltro"
+              :color="corIconeEstadoVazioFiltro"
+              size="32px"
+            />
+            <div class="tabela-despesas__vazio-texto">{{ mensagemEstadoVazioFiltro }}</div>
+            <q-btn
+              flat
+              dense
+              no-caps
+              color="primary"
+              label="Mostrar todas as despesas"
+              @click="limparFiltrosDespesas"
+            />
+          </template>
+          <template v-else>
+            <q-icon name="receipt_long" color="grey-6" size="28px" />
+            <div class="tabela-despesas__vazio-texto">Nenhuma despesa cadastrada neste mês.</div>
+          </template>
+        </div>
       </template>
     </q-table>
   </div>
@@ -217,17 +323,21 @@ import { useQuasar } from 'quasar';
 import getDespesaService from 'src/services/transacao/DespesaService';
 import { periodoAbrangeMes } from 'src/helpers/ReplicarTransacaoHelper.mjs';
 import {
+  FILTRO_STATUS_DESPESA,
+  calcularResumoPagamentoDespesas,
+  filtrarDespesas,
   filtrarDespesasNaoPagasSelecionadas,
   podeMarcarPagaNoPeriodo,
 } from 'src/helpers/DespesaPagaHelper.mjs';
-import GerenciamentoMensalPageIndex from './GerenciamentoMensalPageIndex.vue';
 
 // services
 const despesaservice = getDespesaService();
 const $q = useQuasar();
 
 // Variaveis
-const filter = ref('');
+const filter = ref<string | null>('');
+const filtroStatus = ref<string>(FILTRO_STATUS_DESPESA.TODAS);
+const alternandoPagaIds = ref<Set<string>>(new Set());
 const abriModal = ref(false);
 const ehEdicao = ref(false);
 const despesaEdit = ref<DespesaResult>({} as DespesaResult);
@@ -309,12 +419,92 @@ onUnmounted(() => {
 watch(
   useGerenciamentoMensal.mesAtual,
   () => {
-    // Limpa as categorias expandidas ao mudar de mês
+    // Limpa as categorias expandidas e filtro ao mudar de mês
     despesasExpandidas.value = new Set();
+    filtroStatus.value = FILTRO_STATUS_DESPESA.TODAS;
     getReportAcumulado();
   },
   { deep: true },
 );
+
+const resumoPagamento = computed(() => calcularResumoPagamentoDespesas(despesas.value));
+
+const despesasFiltradas = computed(() =>
+  filtrarDespesas(despesas.value, {
+    status: podeAlternarPaga.value ? filtroStatus.value : FILTRO_STATUS_DESPESA.TODAS,
+    termo: filter.value ?? '',
+  }),
+);
+
+const iconeEstadoVazioFiltro = computed(() => {
+  if (
+    podeAlternarPaga.value &&
+    filtroStatus.value === FILTRO_STATUS_DESPESA.PENDENTES &&
+    !(filter.value ?? '').trim()
+  ) {
+    return 'task_alt';
+  }
+  if (
+    podeAlternarPaga.value &&
+    filtroStatus.value === FILTRO_STATUS_DESPESA.PAGAS &&
+    !(filter.value ?? '').trim()
+  ) {
+    return 'schedule';
+  }
+  return 'search_off';
+});
+
+const corIconeEstadoVazioFiltro = computed(() => {
+  if (
+    podeAlternarPaga.value &&
+    filtroStatus.value === FILTRO_STATUS_DESPESA.PENDENTES &&
+    !(filter.value ?? '').trim()
+  ) {
+    return 'positive';
+  }
+  return 'grey-6';
+});
+
+const mensagemEstadoVazioFiltro = computed(() => {
+  if (
+    podeAlternarPaga.value &&
+    filtroStatus.value === FILTRO_STATUS_DESPESA.PENDENTES &&
+    !(filter.value ?? '').trim()
+  ) {
+    return 'Todas as despesas deste mês estão pagas!';
+  }
+  if (
+    podeAlternarPaga.value &&
+    filtroStatus.value === FILTRO_STATUS_DESPESA.PAGAS &&
+    !(filter.value ?? '').trim()
+  ) {
+    return 'Nenhuma despesa paga neste mês ainda.';
+  }
+  return 'Nenhuma despesa encontrada para os filtros aplicados.';
+});
+
+function limparFiltrosDespesas() {
+  filtroStatus.value = FILTRO_STATUS_DESPESA.TODAS;
+  filter.value = '';
+}
+
+function obterClassesLinhaPrincipal(despesa: DespesaResult) {
+  return [
+    'despesa-linha',
+    { 'despesa-linha--paga': podeAlternarPaga.value && despesa.paga === true },
+  ];
+}
+
+function obterClassesLinhaFilha(despesa: DespesaResult, agrupadoraPaga: boolean) {
+  return [
+    'despesa-linha',
+    'despesa-linha--filha',
+    {
+      'despesa-linha--paga':
+        podeAlternarPaga.value && (despesa.paga === true || agrupadoraPaga),
+    },
+  ];
+}
 
 async function getReportAcumulado() {
   useGerenciamentoMensal.setLoading(true);
@@ -505,8 +695,9 @@ function abriModalAdicionar(isEdit = false) {
 // Marca/desmarca a despesa como paga, só para a despesa clicada — inclusive
 // quando ela é filha de uma agrupadora paga (o `paga` da filha é o dela, o
 // visual herdado da agrupadora não muda o que é enviado à API). Não afeta
-// nenhuma contagem/total: é só informativo na listagem. Sem confirmação,
-// só a notificação do service; depois recarrega o relatório.
+// nenhuma contagem/total: é só informativo na listagem. Atualiza o estado
+// local imediatamente após sucesso (evitando piscar/recarregar toda a tabela)
+// e recorre ao reload completo apenas em caso de erro.
 async function alternarPaga(despesa: DespesaResult) {
   if (!compartilhamentoStore.podeEditar || !despesa.id) return;
   if (
@@ -519,16 +710,28 @@ async function alternarPaga(despesa: DespesaResult) {
     return;
   }
 
+  const id = despesa.id;
+  if (alternandoPagaIds.value.has(id)) return;
+
+  const estavaPaga = despesa.paga === true;
+  const proximosEmAndamento = new Set(alternandoPagaIds.value);
+  proximosEmAndamento.add(id);
+  alternandoPagaIds.value = proximosEmAndamento;
+
   try {
-    if (despesa.paga) {
-      await despesaservice.desmarcarPaga(despesa.id);
+    if (estavaPaga) {
+      await despesaservice.desmarcarPaga(id);
     } else {
-      await despesaservice.marcarPaga(despesa.id);
+      await despesaservice.marcarPaga(id);
     }
+    despesa.paga = !estavaPaga;
   } catch {
     // O service já notifica o erro; recarrega para mostrar o estado real.
-  } finally {
     await getReportAcumulado();
+  } finally {
+    const atualizados = new Set(alternandoPagaIds.value);
+    atualizados.delete(id);
+    alternandoPagaIds.value = atualizados;
   }
 }
 
@@ -738,5 +941,177 @@ por padrão; aqui tudo fica centralizado, como o conteúdo da mensagem. -->
 
 .dialog-confirmar-pagas .q-card__actions {
   justify-content: center;
+}
+</style>
+
+<style scoped>
+.tabela-despesas__topo {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tabela-despesas__cabecalho {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tabela-despesas__barra-status {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.filtro-status {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 3px;
+  border-radius: 10px;
+  background-color: var(--despesa-filtro-track-bg);
+  border: 1px solid var(--despesa-filtro-track-border);
+}
+
+.filtro-status__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.filtro-status__btn:hover:not(.filtro-status__btn--ativo) {
+  color: var(--text-primary);
+}
+
+.filtro-status__btn:focus-visible {
+  outline: 2px solid var(--q-primary);
+  outline-offset: 1px;
+}
+
+.filtro-status__btn--ativo {
+  background-color: var(--despesa-filtro-ativo-bg);
+  color: var(--text-primary);
+  box-shadow: var(--despesa-filtro-ativo-shadow);
+}
+
+.filtro-status__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.filtro-status__dot--paga {
+  background-color: var(--despesa-paga-accent);
+}
+
+.filtro-status__dot--pendente {
+  background-color: #f59e0b;
+}
+
+.filtro-status__contador {
+  font-size: 11.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.resumo-pagamento {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-secondary);
+}
+
+.resumo-pagamento__texto strong {
+  color: var(--text-primary);
+}
+
+.resumo-pagamento__barra {
+  width: 84px;
+  height: 7px;
+  border-radius: 999px;
+  background-color: var(--despesa-filtro-track-bg);
+  border: 1px solid var(--despesa-filtro-track-border);
+  overflow: hidden;
+}
+
+.resumo-pagamento__preenchimento {
+  height: 100%;
+  border-radius: 999px;
+  background-color: var(--despesa-paga-accent);
+  transition: width 0.25s ease;
+}
+
+.resumo-pagamento__percentual {
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--despesa-paga-valor);
+  min-width: 34px;
+  text-align: right;
+}
+
+.tabela-despesas__vazio {
+  width: 100%;
+  padding: 28px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.tabela-despesas__vazio-texto {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 600px) {
+  .tabela-despesas__barra-status {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filtro-status {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .filtro-status__btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 6px 8px;
+  }
+
+  .resumo-pagamento {
+    justify-content: space-between;
+  }
+
+  .resumo-pagamento__barra {
+    flex: 1 1 auto;
+  }
 }
 </style>

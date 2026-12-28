@@ -9,7 +9,7 @@
   "scripts": {
     "lint": "eslint -c ./eslint.config.js \"./src*/**/*.{ts,js,cjs,mjs,vue}\"",
     "format": "prettier --write \"**/*.{js,ts,vue,scss,html,md,json}\" --ignore-path .gitignore",
-    "test": "npm run test:theme && npm run test:avatar && npm run test:custo-fixo-despesa && npm run test:compras-planejadas && npm run test:replicar-registros && npm run test:dashboard-categorias && npm run test:security && npm run test:despesa-paga-mes-futuro",
+    "test": "npm run test:theme && npm run test:avatar && npm run test:custo-fixo-despesa && npm run test:compras-planejadas && npm run test:replicar-registros && npm run test:dashboard-categorias && npm run test:security && npm run test:despesa-paga-mes-futuro && npm run test:despesa-paga",
     "test:avatar": "node scripts/check-avatar-experience.mjs",
     "test:avatar:release": "node scripts/check-avatar-release.mjs",
     "test:custo-fixo-despesa": "node scripts/check-custo-fixo-para-despesa.mjs",
@@ -18,6 +18,7 @@
     "test:replicar-registros": "node scripts/check-replicar-registros.mjs",
     "test:security": "node scripts/check-security-guards.mjs",
     "test:despesa-paga-mes-futuro": "node scripts/check-despesa-paga-mes-futuro.mjs",
+    "test:despesa-paga": "node scripts/check-despesa-paga.mjs",
     "test:theme": "node scripts/check-dark-mode.mjs",
     "dev": "quasar dev",
     "build": "quasar build",
