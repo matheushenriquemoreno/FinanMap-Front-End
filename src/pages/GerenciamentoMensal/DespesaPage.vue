@@ -305,10 +305,19 @@
     :tipo-categoria-transacao="TipoCategoriaETransacao.Despesa"
     @replicado="aoReplicarRegistros"
   />
+
+  <ModalConfirmarMarcarPagas
+    v-model="abriModalConfirmarMarcarPagas"
+    :despesas="despesasParaMarcarPagas"
+    :quantidade-ja-pagas="quantidadeJaPagasIgnoradas"
+    :loading="marcandoPagasEmLote"
+    @confirmar="confirmarMarcarSelecionadasComoPagas"
+  />
 </template>
 
 <script setup lang="ts">
 import ModalDespesa from 'src/components/Despesa/ModalCreateUpdateDespesa.vue';
+import ModalConfirmarMarcarPagas from 'src/components/Despesa/ModalConfirmarMarcarPagas.vue';
 import CriarRegistroProximoMesModal from 'src/components/Transacao/CriarRegistroProximoMesModal.vue';
 import DespesaTableRow from 'src/components/Despesa/DespesaTableRow.vue';
 import type { DespesaCreate, DespesaResult, LancarDespesaLoteDTO, AtualizarLoteDespesaDTO } from 'src/Model/Transacao';
@@ -744,7 +753,12 @@ async function alternarPaga(despesa: DespesaResult) {
 // chama o service, não recarrega e não limpa a seleção. Sem afetar nenhum
 // total/contagem: é só informativo na listagem. Uma única notificação no
 // final, pelo service; depois recarrega o relatório (que limpa a seleção).
-async function marcarSelecionadasComoPagas() {
+const abriModalConfirmarMarcarPagas = ref(false);
+const despesasParaMarcarPagas = ref<DespesaResult[]>([]);
+const quantidadeJaPagasIgnoradas = ref(0);
+const marcandoPagasEmLote = ref(false);
+
+function marcarSelecionadasComoPagas() {
   if (!compartilhamentoStore.podeEditar) return;
   if (
     !registrosSelecionados.value.every((d) =>
@@ -761,71 +775,34 @@ async function marcarSelecionadasComoPagas() {
   const naoPagas = filtrarDespesasNaoPagasSelecionadas(registrosSelecionados.value);
   if (naoPagas.length === 0) return;
 
-  const confirmada = await abrirDialogConfirmarMarcarPagas(naoPagas);
-  if (!confirmada) return;
+  despesasParaMarcarPagas.value = naoPagas;
+  quantidadeJaPagasIgnoradas.value = registrosSelecionados.value.length - naoPagas.length;
+  abriModalConfirmarMarcarPagas.value = true;
+}
 
+async function confirmarMarcarSelecionadasComoPagas() {
+  if (!compartilhamentoStore.podeEditar || marcandoPagasEmLote.value) return;
+
+  const ids = despesasParaMarcarPagas.value
+    .map((d) => d.id)
+    .filter((id): id is string => Boolean(id));
+  if (ids.length === 0) return;
+
+  marcandoPagasEmLote.value = true;
   try {
-    await despesaservice.marcarPagasEmLote(naoPagas.map((d) => d.id!));
+    await despesaservice.marcarPagasEmLote(ids);
   } catch {
     // O service já notifica o erro; recarrega para mostrar o estado real.
   } finally {
     await getReportAcumulado();
+    marcandoPagasEmLote.value = false;
+    abriModalConfirmarMarcarPagas.value = false;
   }
 }
 
 // Mesma formatação da coluna de valor da tabela.
 function formatarValorBRL(valor: number): string {
   return valor ? valor.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '';
-}
-
-// Confirmação de marcar em lote: lista as despesas que serão marcadas
-// (descrição e valor) em texto plano e informa quantas selecionadas já pagas
-// serão ignoradas. Mostra no máximo 10 itens e o restante como "e mais N…".
-function abrirDialogConfirmarMarcarPagas(naoPagas: DespesaResult[]): Promise<boolean> {
-  return new Promise((resolve) => {
-    const jaPagas = registrosSelecionados.value.length - naoPagas.length;
-    const limiteLista = 10;
-    const visiveis = naoPagas.slice(0, limiteLista);
-    const restantes = naoPagas.length - visiveis.length;
-
-    const linhas: string[] = [
-      naoPagas.length === 1
-        ? '1 despesa será marcada como paga:'
-        : `${naoPagas.length} despesas serão marcadas como pagas:`,
-      '',
-      ...visiveis.map((d) => `${d.descricao.trim()} — ${formatarValorBRL(d.valor)}`),
-    ];
-
-    if (restantes > 0) {
-      linhas.push(`e mais ${restantes} ${restantes === 1 ? 'despesa' : 'despesas'}…`);
-    }
-
-    if (jaPagas > 0) {
-      linhas.push('');
-      linhas.push(
-        jaPagas === 1
-          ? '1 despesa já paga não será alterada.'
-          : `${jaPagas} despesas já pagas não serão alteradas.`,
-      );
-    }
-
-    $q.dialog({
-      title: 'Marcar como pagas?',
-      message: linhas.join('\n'),
-      // Modal maior que o padrão: mais larga (sem estourar o celular) e
-      // com mais respiro interno.
-      style: 'width: min(600px, 94vw); padding: 12px 8px;',
-      // Classe no card do diálogo (vira cardClass no Quasar): centraliza
-      // título, mensagem e botões, que o $q.dialog alinha à esquerda/direita por
-      // padrão — ver o bloco <style> no fim do arquivo.
-      class: 'dialog-confirmar-pagas',
-      ok: { label: 'Marcar como pagas' },
-      cancel: true,
-      persistent: false,
-    })
-      .onOk(() => resolve(true))
-      .onCancel(() => resolve(false));
-  });
 }
 
 function fecharModal() {
@@ -921,28 +898,6 @@ const existeSelecionadaNaoPaga = computed(() => {
   return registrosSelecionados.value.some((d) => d.paga !== true);
 });
 </script>
-
-<!-- Estilo SEM scoped: o diálogo do $q.dialog é renderizado fora do
-componente (no body), então CSS com scoped não o alcançaria. A classe é
-exclusiva da confirmação de marcar em lote, para não afetar outros
-diálogos. O $q.dialog alinha o título à esquerda e os botões à direita
-por padrão; aqui tudo fica centralizado, como o conteúdo da mensagem. -->
-<style>
-.dialog-confirmar-pagas .q-dialog__title {
-  text-align: center;
-}
-
-.dialog-confirmar-pagas .q-dialog__message {
-  text-align: center;
-  white-space: pre-line;
-  padding: 12px 8px;
-  line-height: 1.7;
-}
-
-.dialog-confirmar-pagas .q-card__actions {
-  justify-content: center;
-}
-</style>
 
 <style scoped>
 .tabela-despesas__topo {
