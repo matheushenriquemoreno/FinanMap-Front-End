@@ -167,7 +167,7 @@ assert.match(
 );
 assert.match(
   despesaPage,
-  /async function marcarSelecionadasComoPagas\(\) \{[\s\S]*?registrosSelecionados\.value\.every\(\(d\) =>\s*podeMarcarPagaNoPeriodo\([\s\S]*?dataReferencia\.value,[\s\S]*?return;[\s\S]*?const naoPagas = filtrarDespesasNaoPagasSelecionadas\(registrosSelecionados\.value\)/,
+  /function marcarSelecionadasComoPagas\(\) \{[\s\S]*?registrosSelecionados\.value\.every\(\(d\) =>\s*podeMarcarPagaNoPeriodo\([\s\S]*?dataReferencia\.value,[\s\S]*?return;[\s\S]*?const naoPagas = filtrarDespesasNaoPagasSelecionadas\(registrosSelecionados\.value\)/,
 );
 
 assert.match(despesaTableRow, /podeAlternarPaga\?: boolean/);
@@ -232,7 +232,11 @@ assert.deepEqual(filtrarDespesasNaoPagasSelecionadas(), []);
 // A confirmação existente só recebe as não pagas e o lote só é chamado com os ids delas
 assert.match(
   despesaPage,
-  /const confirmada = await abrirDialogConfirmarMarcarPagas\(naoPagas\);[\s\S]*?if \(!confirmada\) return;[\s\S]*?await despesaservice\.marcarPagasEmLote\(naoPagas\.map\(\(d\) => d\.id!\)\)/,
+  /<ModalConfirmarMarcarPagas[\s\S]*?:despesas="despesasParaMarcarPagas"[\s\S]*?@confirmar="confirmarMarcarSelecionadasComoPagas"/,
+);
+assert.match(
+  despesaPage,
+  /despesasParaMarcarPagas\.value = naoPagas;[\s\S]*?abriModalConfirmarMarcarPagas\.value = true;[\s\S]*?async function confirmarMarcarSelecionadasComoPagas\(\)[\s\S]*?despesasParaMarcarPagas\.value[\s\S]*?await despesaservice\.marcarPagasEmLote\(ids\)/,
 );
 assert.match(
   despesaPage,
