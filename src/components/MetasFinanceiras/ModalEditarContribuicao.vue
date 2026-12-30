@@ -1,6 +1,6 @@
 <template>
     <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-        <q-card style="width: 380px; border-radius: 16px;">
+        <q-card style="width: min(380px, calc(100vw - 24px)); max-width: calc(100vw - 24px); border-radius: 16px;">
             <q-card-section class="q-pb-none">
                 <div class="row items-center justify-between">
                     <div>

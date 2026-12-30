@@ -1,30 +1,37 @@
 <template>
   <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-    <q-card class="custo-fixo-modal">
-      <q-card-section class="modal-header row items-center q-pb-none">
-        <div class="text-h6 text-bold">Criar Custo Fixo</div>
-        <q-space />
-        <q-btn icon="close" flat round dense v-close-popup />
+    <q-card class="fm-modal custo-fixo-modal">
+      <q-card-section class="fm-modal__header">
+        <div class="col">
+          <div class="text-h6 text-bold fm-modal__title">Criar custo fixo</div>
+          <div class="text-caption fm-modal__subtitle q-mt-xs">
+            Cadastre um compromisso financeiro recorrente.
+          </div>
+        </div>
+        <q-btn icon="close" flat round dense aria-label="Fechar" v-close-popup />
       </q-card-section>
 
-      <q-card-section class="modal-body">
-        <q-form @submit.prevent="submeter" class="q-gutter-md">
+      <q-separator class="fm-modal__separator" />
+
+      <q-form @submit.prevent="submeter" class="fm-modal__form">
+        <q-card-section class="fm-modal__body">
           <!-- Nome -->
           <div>
-            <label class="text-subtitle2 text-bold q-mb-xs block">Nome do Custo Fixo</label>
+            <label class="fm-modal__label">Nome do custo fixo</label>
             <q-input
               v-model="form.nome"
               outlined
               rounded
               dense
-              placeholder="Ex: Aluguel, Netflix, Academia"
+              placeholder="Ex.: Aluguel, Netflix, Academia"
               :rules="[val => !!val || 'Nome é obrigatório']"
+              hide-bottom-space
             />
           </div>
 
           <!-- Dia do Vencimento -->
           <div>
-            <label class="text-subtitle2 text-bold q-mb-xs block">Dia do Vencimento</label>
+            <label class="fm-modal__label">Dia do vencimento</label>
             <q-select
               v-model="form.diaVencimento"
               :options="opcoesDias"
@@ -35,12 +42,13 @@
               map-options
               placeholder="Selecione o dia"
               :rules="[val => !!val || 'Dia do vencimento é obrigatório']"
+              hide-bottom-space
             />
           </div>
 
           <!-- Categoria (Opcional) -->
           <div>
-            <label class="text-subtitle2 text-bold q-mb-xs block">Categoria (Opcional)</label>
+            <label class="fm-modal__label">Categoria (opcional)</label>
             <CampoSelect
               :configuracoes="{
                 labelObjeto: 'nome',
@@ -50,17 +58,21 @@
               }"
               v-model="categoriaSelecionada"
               label="Selecione a categoria"
+              outlined
+              dense
+              hide-bottom-space
               @model-alterado="alterarCategoria"
             />
           </div>
+        </q-card-section>
 
-          <!-- Botões -->
-          <div class="modal-actions row justify-end q-gutter-sm q-mt-md">
-            <q-btn flat label="Cancelar" color="grey" v-close-popup class="modal-action-btn" />
-            <q-btn type="submit" label="Salvar 🎯" color="primary" rounded unelevated class="modal-action-btn" />
-          </div>
-        </q-form>
-      </q-card-section>
+        <q-separator class="fm-modal__separator" />
+
+        <q-card-actions class="fm-modal__footer">
+          <q-btn flat no-caps label="Cancelar" color="grey-7" v-close-popup />
+          <q-btn type="submit" no-caps label="Salvar custo fixo" color="primary" rounded unelevated />
+        </q-card-actions>
+      </q-form>
     </q-card>
   </q-dialog>
 </template>
@@ -128,39 +140,7 @@ function submeter() {
 </script>
 
 <style lang="scss" scoped>
-.block {
-  display: block;
-}
-
 .custo-fixo-modal {
-  width: min(420px, calc(100vw - 32px));
-  max-width: calc(100vw - 32px);
-  border-radius: 16px;
-}
-
-.modal-header,
-.modal-body {
-  @media (max-width: 480px) {
-    padding-left: 16px;
-    padding-right: 16px;
-  }
-}
-
-.modal-actions {
-  @media (max-width: 480px) {
-    flex-direction: column-reverse;
-    align-items: stretch;
-    gap: 8px;
-
-    :deep(.q-btn) {
-      margin-left: 0;
-    }
-  }
-}
-
-.modal-action-btn {
-  @media (max-width: 480px) {
-    width: 100%;
-  }
+  --fm-modal-width: 480px;
 }
 </style>

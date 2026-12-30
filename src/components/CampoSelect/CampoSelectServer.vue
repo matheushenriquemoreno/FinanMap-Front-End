@@ -5,7 +5,9 @@
     options-selected-class="text-green"
     :option-value="configuracoes?.valueObjeto ?? 'value'"
     :option-label="configuracoes?.labelObjeto ?? 'label'"
-    filled
+    :filled="!outlined"
+    :outlined="outlined"
+    :dense="dense"
     clearable
     rounded
     use-input
@@ -16,6 +18,7 @@
     @filter="filtrarPesquisa"
     :rules="rules"
     :disable="disable"
+    :hide-bottom-space="hideBottomSpace"
     options-cover
     transition-show="scale"
     transition-hide="scale"
@@ -74,6 +77,21 @@ const props = defineProps({
     default: () => [],
   },
   disable: {
+    type: Boolean,
+    default: false,
+    required: false,
+  },
+  outlined: {
+    type: Boolean,
+    default: false,
+    required: false,
+  },
+  dense: {
+    type: Boolean,
+    default: false,
+    required: false,
+  },
+  hideBottomSpace: {
     type: Boolean,
     default: false,
     required: false,

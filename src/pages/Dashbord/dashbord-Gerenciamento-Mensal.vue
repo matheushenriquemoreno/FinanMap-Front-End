@@ -1,19 +1,5 @@
 <template>
-  <div class="q-pa-md q-gutter-sm">
-    <q-breadcrumbs class="text-grey" active-color="primary">
-      <template v-slot:separator>
-        <q-icon size="1.2em" name="arrow_forward" color="primary" />
-      </template>
-      <q-breadcrumbs-el icon="home" to="/" />
-      <q-breadcrumbs-el label="Dashboard" icon="dashboard" />
-    </q-breadcrumbs>
-  </div>
-
-  <div class="q-px-md">
-    <BannerModoCompartilhado />
-  </div>
-
-  <q-page padding>
+  <q-page>
     <div class="content-limit">
       <!-- Filter Section -->
       <div class="dashboard-section dashboard-section--delay-0">
@@ -66,7 +52,6 @@
 import { watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import SectionFiltrarPeriodo from 'src/components/Dashbord/SectionFiltrarPeriodo.vue';
-import BannerModoCompartilhado from 'src/components/Compartilhamento/BannerModoCompartilhado.vue';
 import DashboardSummaryCards from 'src/components/Dashbord/DashboardSummaryCards.vue';
 import DashboardCategoryChart from 'src/components/Dashbord/DashboardCategoryChart.vue';
 import DashboardCategoryDistributionChart from 'src/components/Dashbord/DashboardCategoryDistributionChart.vue';
@@ -149,8 +134,7 @@ watch(
 
 <style scoped>
 .content-limit {
-  max-width: 1600px;
-  margin: 0 auto;
+  width: 100%;
 }
 
 /* Staggered reveal animation */

@@ -1,6 +1,6 @@
 <template>
     <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-        <q-card style="width: 380px; border-radius: 16px;">
+        <q-card class="modal-contribuir-card">
             <q-card-section class="q-pb-none">
                 <div class="row items-center justify-between">
                     <div>
@@ -12,7 +12,7 @@
             </q-card-section>
 
             <q-card-section>
-                <q-form @submit.prevent="submeter" class="q-gutter-md">
+                <q-form @submit.prevent="submeter" class="form-contribuicao">
                     <!-- Vincular Investimento (no topo) -->
                     <div>
                         <q-toggle v-model="vincularInvestimento" label="Vincular a um investimento existente"
@@ -22,7 +22,7 @@
                             :options="investimentosDisponiveis" option-label="descricao" option-value="id" outlined
                             rounded dense class="q-mt-sm" label="Selecionar Investimento"
                             :loading="loadingInvestimentos" @update:model-value="preencherValorInvestimento"
-                            :rules="[val => !!val || 'Investimento é obrigatório']">
+                            :rules="[val => !!val || 'Investimento é obrigatório']" hide-bottom-space>
                             <template v-slot:option="{ opt, itemProps }">
                                 <q-item v-bind="itemProps">
                                     <q-item-section>
@@ -46,14 +46,14 @@
                         label="Valor do Investimento (R$)" readonly />
 
                     <MoneyInputBR v-if="!vincularInvestimento" v-model="valor" label="Valor da Contribuição (R$)"
-                        :rules="[val => val > 0 || val]" autofocus />
+                        :rules="[val => val > 0 || val]" hide-bottom-space autofocus />
 
                     <q-input v-model="descricao" outlined rounded dense type="text" label="Descrição (opcional)"
                         maxlength="200" hint="Ex: Salário de Janeiro, Freelance, Bônus..." />
 
                     <div>
                         <ModernDateInput v-model="data" dialogTitle="Data da contribuição" label="Data da contribuição"
-                            :rules="[(val: any) => !!val || 'Data é obrigatória']" />
+                            :rules="[(val: any) => !!val || 'Data é obrigatória']" hide-bottom-space />
                     </div>
 
 
@@ -65,10 +65,8 @@
                         ({{ novoPercentual }}%)
                     </q-banner>
 
-                    <div class="q-mt-md">
-                        <q-btn type="submit" label="Confirmar Contribuição" color="primary" rounded unelevated
-                            class="full-width" />
-                    </div>
+                    <q-btn type="submit" label="Confirmar Contribuição" color="primary" rounded unelevated
+                        class="full-width q-mt-xs" />
                 </q-form>
             </q-card-section>
         </q-card>
@@ -185,3 +183,19 @@ function submeter() {
     emit('contribuir', dto);
 }
 </script>
+
+<style scoped>
+.modal-contribuir-card {
+    width: min(380px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    border-radius: 16px;
+}
+
+.form-contribuicao {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+</style>

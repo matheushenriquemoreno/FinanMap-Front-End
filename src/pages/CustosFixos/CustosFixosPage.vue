@@ -1,5 +1,5 @@
 <template>
-  <q-page class="custos-page q-pa-lg">
+  <q-page class="custos-page">
     <!-- ===== HEADER ===== -->
     <PageHeaderBanner icon="receipt_long" title="Custos Fixos"
       subtitle="Gerencie seus compromissos financeiros recorrentes" button-label="Novo Custo Fixo"
@@ -348,12 +348,7 @@ function excluirCustoFixo(id: string) {
 
 <style lang="scss" scoped>
 .custos-page {
-  max-width: 1200px;
-  margin: 0 auto;
-
-  @media (max-width: 600px) {
-    padding: 16px !important;
-  }
+  width: 100%;
 }
 
 

@@ -1,5 +1,5 @@
 <template>
-  <q-page class="compras-page q-pa-lg">
+  <q-page class="compras-page">
     <PageHeaderBanner
       icon="shopping_cart"
       title="Compras Planejadas"
@@ -571,12 +571,7 @@ defineExpose({ carregarDados, carregarComprados, carregarTudo });
 
 <style lang="scss" scoped>
 .compras-page {
-  max-width: 1200px;
-  margin: 0 auto;
-
-  @media (max-width: 600px) {
-    padding: 16px !important;
-  }
+  width: 100%;
 }
 
 .filters-row {

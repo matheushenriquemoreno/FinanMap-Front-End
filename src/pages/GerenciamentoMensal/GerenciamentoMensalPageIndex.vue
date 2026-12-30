@@ -1,18 +1,5 @@
 <template>
-  <div class="q-pa-md q-gutter-sm flex justify-between">
-    <q-breadcrumbs class="text-grey" active-color="black">
-      <template v-slot:separator>
-        <q-icon size="1.2em" name="arrow_forward" color="green" />
-      </template>
-
-      <q-breadcrumbs-el icon="home" />
-      <q-breadcrumbs-el label="Gerenciamento Mensal" icon="navigation" />
-    </q-breadcrumbs>
-  </div>
-  <div class="q-px-md">
-    <BannerModoCompartilhado />
-  </div>
-  <div class="row justify-center q-gutter-lg espaco-itens">
+  <div class="espaco-itens cards-resumo">
     <CardValores
       :valor="acumulado.valorRendimento"
       :icon="IconesGerenciamentoMensal.ICONE_RENDIMENTO"
@@ -85,7 +72,6 @@ import { useGerenciamentoMensalStore } from 'src/stores/GerenciamentoMensal-stor
 import { computed, ref } from 'vue';
 import MothYearSelector from 'src/components/MothYearSelector.vue';
 import CardValores from 'src/components/CardValores.vue';
-import BannerModoCompartilhado from 'src/components/Compartilhamento/BannerModoCompartilhado.vue';
 import IconesGerenciamentoMensal from 'src/helpers/IconesGerenciamentoMensal';
 
 const dataAtual = ref(getDataAtualFormatada());
@@ -115,5 +101,32 @@ function getDataAtualFormatada() {
 
 .espaco-itens {
   margin-bottom: 5px;
+}
+
+/* Grid alinhada exatamente com .page-content-shell e a tabela (sem padding proprio) */
+.cards-resumo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0 0 8px;
+  padding: 0;
+}
+
+.cards-resumo > .cost-card {
+  width: 100%;
+  min-width: 0;
+}
+
+@media (min-width: 600px) {
+  .cards-resumo {
+    gap: 16px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .cards-resumo {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 </style>
