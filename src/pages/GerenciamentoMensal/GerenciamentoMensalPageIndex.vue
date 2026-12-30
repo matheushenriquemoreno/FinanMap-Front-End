@@ -1,14 +1,4 @@
 <template>
-  <div class="q-pa-md q-gutter-sm flex justify-between">
-    <q-breadcrumbs class="text-grey" active-color="black">
-      <template v-slot:separator>
-        <q-icon size="1.2em" name="arrow_forward" color="green" />
-      </template>
-
-      <q-breadcrumbs-el icon="home" />
-      <q-breadcrumbs-el label="Gerenciamento Mensal" icon="navigation" />
-    </q-breadcrumbs>
-  </div>
   <div class="q-px-md">
     <BannerModoCompartilhado />
   </div>

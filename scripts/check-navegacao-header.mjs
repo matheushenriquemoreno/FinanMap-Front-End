@@ -1,0 +1,126 @@
+import { readFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import {
+  alternarDrawer,
+  obterApresentacaoContexto,
+  obterEstadoPadraoDrawer,
+  obterFaixaViewport,
+  obterItemAtivo,
+  obterItensMenuVisiveis,
+  obterTituloTela,
+  recolherDrawerAposNavegacao,
+} from '../src/helpers/NavegacaoLayoutHelper.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const failures = [];
+
+const read = (path) => readFile(join(root, path), 'utf8');
+const esperar = (condicao, mensagem) => {
+  if (!condicao) failures.push(mensagem);
+};
+const igual = (atual, esperado, mensagem) =>
+  esperar(
+    JSON.stringify(atual) === JSON.stringify(esperado),
+    `${mensagem} (esperado ${JSON.stringify(esperado)}, obtido ${JSON.stringify(atual)})`,
+  );
+
+// S1 - criterio 2: exatamente um item ativo por rota
+const rotasAtivas = {
+  '/': 'mes-a-mes',
+  '/Despesas': 'mes-a-mes',
+  '/Investimentos': 'mes-a-mes',
+  '/dashbord': 'dashboard',
+  '/metas': 'metas',
+  '/compras-planejadas': 'compras-planejadas',
+  '/custos-fixos': 'custos-fixos',
+};
+for (const [rota, id] of Object.entries(rotasAtivas)) {
+  igual(obterItemAtivo(rota)?.id, id, `criterio 2: rota ${rota}`);
+}
+igual(obterItemAtivo('/desconhecida'), null, 'criterio 2: rota desconhecida nao tem item ativo');
+
+// S1 - criterio 3: titulo mobile e fallback
+igual(obterTituloTela('/'), 'Mês a Mês', 'criterio 3: titulo de /');
+igual(obterTituloTela('/dashbord'), 'Dashboard', 'criterio 3: titulo de /dashbord');
+igual(obterTituloTela('/metas'), 'Metas Financeiras', 'criterio 3: titulo de /metas');
+igual(obterTituloTela('/compras-planejadas'), 'Compras Planejadas', 'criterio 3: titulo compras');
+igual(obterTituloTela('/custos-fixos'), 'Custos Fixos', 'criterio 3: titulo custos fixos');
+igual(obterTituloTela('/xyz'), 'FinanMap', 'criterio 3: fallback FinanMap');
+
+// S1 - criterios 4 e 5: BR-008 e rotulo Dashboard
+igual(
+  obterItensMenuVisiveis(true).map((i) => i.label),
+  ['Mês a Mês', 'Dashboard', 'Metas Financeiras', 'Compras Planejadas'],
+  'criterio 4: modo compartilhado oculta Custos Fixos',
+);
+igual(obterItensMenuVisiveis(false).length, 5, 'criterio 4: modo proprio exibe 5 itens');
+esperar(
+  !obterItensMenuVisiveis(false).some((i) => i.label === 'Dashbord'),
+  'criterio 5: rotulo nao pode ser Dashbord',
+);
+igual(obterItensMenuVisiveis(false)[1].to, '/dashbord', 'criterio 5: rota /dashbord preservada');
+
+// S2 - criterios 6 a 10
+igual(obterFaixaViewport(599), 'mobile', 'faixa 599');
+igual(obterFaixaViewport(600), 'tablet', 'faixa 600');
+igual(obterFaixaViewport(1099), 'tablet', 'faixa 1099');
+igual(obterFaixaViewport(1100), 'desktop', 'faixa 1100');
+
+const desktop = obterEstadoPadraoDrawer('desktop');
+const tablet = obterEstadoPadraoDrawer('tablet');
+const mobile = obterEstadoPadraoDrawer('mobile');
+igual(desktop, { aberto: true, mini: false, miniToOverlay: false }, 'criterio 6: padrao desktop');
+igual(tablet, { aberto: true, mini: true, miniToOverlay: true }, 'criterio 7: padrao tablet');
+igual(mobile, { aberto: false, mini: false, miniToOverlay: false }, 'criterio 8: padrao mobile');
+
+const desktopMini = alternarDrawer('desktop', desktop);
+igual([desktopMini.aberto, desktopMini.mini], [true, true], 'criterio 6: hamburguer recolhe no mini-rail');
+igual(alternarDrawer('desktop', desktopMini).mini, false, 'criterio 6: hamburguer expande de novo');
+
+const tabletExpandido = alternarDrawer('tablet', tablet);
+igual([tabletExpandido.aberto, tabletExpandido.mini], [true, false], 'criterio 7: hamburguer expande overlay');
+igual(alternarDrawer('tablet', tabletExpandido).mini, true, 'criterio 7: segundo clique volta ao mini-rail');
+igual(recolherDrawerAposNavegacao('tablet', tabletExpandido).mini, true, 'criterio 7: navegar/clicar fora volta ao mini-rail');
+igual(recolherDrawerAposNavegacao('tablet', tablet).mini, true, 'criterio 7: mini-rail permanece mini');
+
+const mobileAberto = alternarDrawer('mobile', mobile);
+igual(mobileAberto.aberto, true, 'criterio 8: hamburguer abre no celular');
+igual(alternarDrawer('mobile', mobileAberto).aberto, false, 'criterio 8: segundo clique fecha');
+igual(recolherDrawerAposNavegacao('mobile', mobileAberto).aberto, false, 'criterio 8: navegar fecha');
+igual(recolherDrawerAposNavegacao('desktop', desktop), desktop, 'desktop nao muda ao navegar');
+
+// S3 - criterios 12 e 13: contexto derivado da store
+igual(
+  obterApresentacaoContexto(null),
+  { valor: '', label: 'Meus Dados', icone: 'person', compartilhado: false },
+  'criterio 12: Meus Dados',
+);
+igual(
+  obterApresentacaoContexto({ proprietarioId: 'abc', proprietarioNome: 'Ana' }),
+  { valor: 'abc', label: 'Dados de Ana', icone: 'share', compartilhado: true },
+  'criterio 12: contexto compartilhado',
+);
+
+// Verificacoes de template
+const layout = await read('src/layouts/MainLayout.vue');
+const mensal = await read('src/pages/GerenciamentoMensal/GerenciamentoMensalPageIndex.vue');
+const dashboard = await read('src/pages/Dashbord/dashbord-Gerenciamento-Mensal.vue');
+
+// S1 - criterio 1
+esperar(!/q-breadcrumbs/.test(mensal), 'criterio 1: Mes a Mes nao deve ter q-breadcrumbs');
+esperar(!/q-breadcrumbs/.test(dashboard), 'criterio 1: Dashboard nao deve ter q-breadcrumbs');
+esperar(/BannerModoCompartilhado/.test(mensal), 'criterio 1: Mes a Mes mantem BannerModoCompartilhado');
+esperar(/BannerModoCompartilhado/.test(dashboard), 'criterio 1: Dashboard mantem BannerModoCompartilhado');
+esperar(/NavegacaoLayoutHelper/.test(layout), 'Layout deve usar NavegacaoLayoutHelper.');
+esperar(!/Dashbord</.test(layout), 'criterio 5: layout nao deve exibir o rotulo Dashbord');
+esperar(/UserAvatar/.test(layout), 'criterio 9: layout mantem UserAvatar');
+esperar(/tituloTela/.test(layout) && /screen\.xs/.test(layout), 'criterio 3: header exibe titulo da tela no mobile');
+
+if (failures.length > 0) {
+  console.error('Falha na navegacao do header/menu:\n');
+  failures.forEach((falha) => console.error(`- ${falha}`));
+  process.exitCode = 1;
+} else {
+  console.log('Navegacao do header/menu validada.');
+}

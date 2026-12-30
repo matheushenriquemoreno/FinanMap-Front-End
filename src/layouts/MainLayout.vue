@@ -10,6 +10,9 @@
           </q-avatar>
           <span class="text-white text-h6 q-ml-sm">FinanMap</span>
         </q-toolbar-title>
+        <q-toolbar-title v-else class="titulo-tela-mobile text-subtitle1 text-weight-medium ellipsis">
+          {{ tituloTela }}
+        </q-toolbar-title>
         <q-space />
 
         <!-- Seletor de Contexto de Compartilhamento -->
@@ -91,58 +94,24 @@
         }"
       >
         <q-list padding>
-          <q-item to="/" class="menu-title" clickable v-ripple active-class="text-dark">
-            <q-item-section avatar>
-              <q-avatar icon="edit_calendar" />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>Mês a Mês</q-item-label>
-            </q-item-section>
-          </q-item>
-
-          <q-item to="/dashbord" class="menu-title" clickable v-ripple active-class="text-dark">
-            <q-item-section avatar>
-              <q-avatar icon="equalizer" />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>Dashbord</q-item-label>
-            </q-item-section>
-          </q-item>
-
-          <q-item to="/metas" class="menu-title" clickable v-ripple active-class="text-dark">
-            <q-item-section avatar>
-              <q-avatar icon="emoji_events" />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>Metas Financeiras</q-item-label>
-            </q-item-section>
-          </q-item>
-
-          <q-item to="/compras-planejadas" class="menu-title" clickable v-ripple active-class="text-dark">
-            <q-item-section avatar>
-              <q-avatar icon="shopping_cart" />
-            </q-item-section>
-            <q-item-section>
-              <q-item-label>Compras Planejadas</q-item-label>
-            </q-item-section>
-          </q-item>
-
           <q-item
-            v-if="!compartilhamentoStore.emModoCompartilhado"
-            to="/custos-fixos"
+            v-for="item in itensMenu"
+            :key="item.id"
+            :to="item.to"
             class="menu-title"
             clickable
             v-ripple
+            :active="itemAtivoId === item.id"
             active-class="text-dark"
           >
             <q-item-section avatar>
-              <q-avatar icon="receipt_long" />
+              <q-avatar :icon="item.icon" />
             </q-item-section>
             <q-item-section>
-              <q-item-label>Custos Fixos</q-item-label>
+              <q-item-label>{{ item.label }}</q-item-label>
             </q-item-section>
           </q-item>
-        </q-list>
+</q-list>
       </q-scroll-area>
 
       <div
@@ -172,13 +141,18 @@
 </template>
 
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import ModalConfiguracoes from 'src/components/Configuracoes/ModalConfiguracoes.vue';
 import DateDisplay from 'src/components/DateDisplay.vue';
 import ContextoSelector from 'src/components/Compartilhamento/ContextoSelector.vue';
 import { useThemeStore } from 'src/stores/theme-store';
 import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import { computed, ref, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
+import {
+  obterItemAtivo,
+  obterItensMenuVisiveis,
+  obterTituloTela,
+} from 'src/helpers/NavegacaoLayoutHelper.mjs';
 import { useEmailStore } from 'src/stores/UserEmail-Store';
 import UsuarioService from 'src/services/UsuarioService';
 import UserAvatar from 'src/components/UserAvatar.vue';
@@ -193,6 +167,12 @@ function toggleLeftDrawer() {
 const leftDrawerOpen = ref(false);
 
 const router = useRouter();
+const route = useRoute();
+const itensMenu = computed(() =>
+  obterItensMenuVisiveis(compartilhamentoStore.emModoCompartilhado),
+);
+const itemAtivoId = computed(() => obterItemAtivo(route.path)?.id ?? null);
+const tituloTela = computed(() => obterTituloTela(route.path));
 const abrirModalConfig = ref(false);
 const username = computed(() => usuarioStore.name?.split(' ', 2).join(' ') ?? '');
 
@@ -228,6 +208,10 @@ defineOptions({
 </script>
 
 <style scoped>
+.titulo-tela-mobile {
+  min-width: 0;
+}
+
 .menu-title {
   font-weight: 600;
   font-size: 1.1rem;
