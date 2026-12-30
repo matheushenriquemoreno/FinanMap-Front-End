@@ -124,6 +124,7 @@ esperar(/q-tooltip/.test(layout) && /drawerMini/.test(layout), 'criterio 9: tool
 esperar(/aria-label="Menu"/.test(layout), 'criterio 6: botao hamburguer com aria-label Menu');
 esperar(/menu-ativo/.test(layout), 'criterio 9: destaque visual do item ativo no layout');
 esperar(/&\.menu-ativo/.test(appStyles) && !/q-router-link--active/.test(appStyles), 'criterio 10: dark mode destaca somente o item ativo exclusivo');
+esperar(/:behavior=/.test(layout) && !/q-mini-drawer-hide/.test(layout), 'criterio 8: faixa mobile controlada pelo helper e rotulos nao dependem de classes mini do Quasar');
 esperar(!/show-if-above/.test(layout), 'criterios 6-8: estado do drawer controlado pelo helper');
 // S3 - criterios 11 a 14
 const seletor = await read('src/components/Compartilhamento/ContextoSelector.vue');

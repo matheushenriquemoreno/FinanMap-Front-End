@@ -80,7 +80,7 @@
       :mini="drawerMini"
       :mini-to-overlay="drawerEstado.miniToOverlay"
       :mini-width="72"
-      :breakpoint="600"
+      :behavior="faixaViewport === 'mobile' ? 'mobile' : 'desktop'"
       :class="themeStore.isDark ? 'bg-dark' : 'bg-grey-1'"
       :width="$q.screen.gt.xs ? 300 : 260"
       @update:model-value="aoAtualizarDrawer"
@@ -112,7 +112,7 @@
                 {{ item.label }}
               </q-tooltip>
             </q-item-section>
-            <q-item-section class="q-mini-drawer-hide">
+            <q-item-section v-if="!drawerMini">
               <q-item-label>{{ item.label }}</q-item-label>
             </q-item-section>
           </q-item>
