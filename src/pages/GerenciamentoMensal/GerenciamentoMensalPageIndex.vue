@@ -2,7 +2,7 @@
   <div class="q-px-md q-pt-lg">
     <BannerModoCompartilhado />
   </div>
-  <div class="row justify-center q-gutter-lg espaco-itens">
+  <div class="row justify-center q-gutter-lg espaco-itens cards-resumo">
     <CardValores
       :valor="acumulado.valorRendimento"
       :icon="IconesGerenciamentoMensal.ICONE_RENDIMENTO"
@@ -105,5 +105,17 @@ function getDataAtualFormatada() {
 
 .espaco-itens {
   margin-bottom: 5px;
+}
+
+/* Todos os cards de valores com a mesma largura, independente do conteudo */
+.cards-resumo > .cost-card {
+  width: calc(50% - 24px);
+  min-width: 0;
+}
+
+@media (min-width: 460px) {
+  .cards-resumo > .cost-card {
+    width: 240px;
+  }
 }
 </style>
