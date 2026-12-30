@@ -1,7 +1,7 @@
 <template>
   <q-layout view="hHh lpR fFf" class="rounded-borders">
     <q-header :elevate="themeStore.isDark ? false : true" class="text-white bg-dark">
-      <q-toolbar class="GNL__toolbar" style="height: 60px">
+      <q-toolbar class="GNL__toolbar no-wrap" style="height: 60px; min-width: 0">
         <q-btn flat dense round @click="toggleLeftDrawer" aria-label="Menu" icon="menu" />
 
         <q-toolbar-title v-if="$q.screen.gt.xs" shrink class="row items-center no-wrap">
@@ -16,11 +16,11 @@
         <q-space />
 
         <!-- Seletor de Contexto de Compartilhamento -->
-        <ContextoSelector class="contexto-selector-header q-mr-md" />
+        <ContextoSelector class="contexto-selector-header" />
 
         <DateDisplay v-if="$q.screen.gt.xs" />
 
-        <div class="q-gutter-sm row items-center no-wrap">
+        <div class="acoes-header row items-center no-wrap">
           <q-btn round dense flat color="grey-4" @click="themeStore.toggleTheme()">
             <q-icon :name="themeStore.isDark ? 'light_mode' : 'dark_mode'" size="25px" />
             <q-tooltip>{{ themeStore.isDark ? 'Modo Claro' : 'Modo Escuro' }}</q-tooltip>
@@ -51,17 +51,6 @@
                 </q-item>
 
                 <q-separator />
-
-                <q-item v-if="$q.screen.xs" clickable v-ripple @click="themeStore.toggleTheme()">
-                  <q-item-section avatar>
-                    <q-icon :name="themeStore.isDark ? 'light_mode' : 'dark_mode'" />
-                  </q-item-section>
-                  <q-item-section>
-                    <q-item-label>
-                      {{ themeStore.isDark ? 'Modo Claro' : 'Modo Escuro' }}
-                    </q-item-label>
-                  </q-item-section>
-                </q-item>
 
                 <!-- Botão de logout -->
                 <q-item clickable v-ripple @click="handleLogout">
@@ -97,6 +86,9 @@
       @update:model-value="aoAtualizarDrawer"
     >
       <q-scroll-area
+        class="menu-scroll"
+        :horizontal-thumb-style="{ display: 'none' }"
+        :horizontal-bar-style="{ display: 'none' }"
         :style="{
           height: `calc(100% - ${alturaCabecalhoDrawer}px)`,
           marginTop: `${alturaCabecalhoDrawer}px`,
@@ -132,10 +124,7 @@
         :class="[themeStore.isDark ? 'bg-dark-drawer' : 'bg-dark', drawerMini ? 'q-pa-sm' : 'q-pa-md']"
         :style="{ height: `${alturaCabecalhoDrawer}px` }"
       >
-        <div v-if="drawerMini" class="column items-center q-gutter-y-sm">
-          <q-avatar size="32px">
-            <img src="/favicon.ico" alt="FinanMap" />
-          </q-avatar>
+        <div v-if="drawerMini" class="column items-center justify-center fit">
           <UserAvatar :avatar-id="usuarioStore.avatarId" size="36px" alt="Avatar do usuário" />
         </div>
         <div v-else class="text-white text-center">
@@ -190,7 +179,7 @@ const faixaViewport = computed(() => obterFaixaViewport($q.screen.width));
 const drawerEstado = ref(obterEstadoPadraoDrawer(faixaViewport.value));
 const drawerMini = computed(() => drawerEstado.value.mini);
 const drawerOverlayTablet = computed(() => faixaViewport.value === 'tablet' && !drawerMini.value);
-const alturaCabecalhoDrawer = computed(() => (drawerMini.value ? 96 : 150));
+const alturaCabecalhoDrawer = computed(() => (drawerMini.value ? 64 : 150));
 
 watch(faixaViewport, (faixa) => {
   drawerEstado.value = obterEstadoPadraoDrawer(faixa);
@@ -272,7 +261,7 @@ defineOptions({
 }
 
 .menu-title.menu-mini {
-  margin: 6px 10px;
+  margin: 6px 8px;
   padding: 0;
   justify-content: center;
 }
@@ -288,6 +277,11 @@ defineOptions({
   min-height: 48px;
 }
 
+.menu-scroll :deep(.q-scrollarea__content) {
+  width: 100%;
+  overflow-x: hidden;
+}
+
 .drawer-backdrop-tablet {
   position: fixed;
   inset: 60px 0 0 0;
@@ -295,9 +289,24 @@ defineOptions({
   background: rgba(0, 0, 0, 0.4);
 }
 
+.contexto-selector-header {
+  margin: 0 8px;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.acoes-header {
+  gap: 8px;
+  flex-shrink: 0;
+}
+
 @media (max-width: 599px) {
   .contexto-selector-header {
-    margin-right: 4px;
+    margin: 0 4px;
+  }
+
+  .acoes-header {
+    gap: 0;
   }
 }
 </style>

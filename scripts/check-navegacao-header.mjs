@@ -116,7 +116,7 @@ esperar(/BannerModoCompartilhado/.test(dashboard), 'criterio 1: Dashboard mantem
 esperar(/NavegacaoLayoutHelper/.test(layout), 'Layout deve usar NavegacaoLayoutHelper.');
 esperar(!/Dashbord</.test(layout), 'criterio 5: layout nao deve exibir o rotulo Dashbord');
 esperar(/UserAvatar/.test(layout), 'criterio 9: layout mantem UserAvatar');
-esperar(/tituloTela/.test(layout) && /screen\.xs/.test(layout), 'criterio 3: header exibe titulo da tela no mobile');
+esperar(/tituloTela/.test(layout) && /screen\.gt\.xs/.test(layout) && /v-else/.test(layout), 'criterio 3: header exibe titulo da tela no mobile');
 
 // S2 - criterios 6 a 10
 esperar(/:mini="/.test(layout) && /mini-to-overlay/.test(layout), 'criterios 6-9: drawer com mini e mini-to-overlay');
@@ -125,6 +125,18 @@ esperar(/aria-label="Menu"/.test(layout), 'criterio 6: botao hamburguer com aria
 esperar(/menu-ativo/.test(layout), 'criterio 9: destaque visual do item ativo no layout');
 esperar(/&\.menu-ativo/.test(appStyles) && !/q-router-link--active/.test(appStyles), 'criterio 10: dark mode destaca somente o item ativo exclusivo');
 esperar(!/show-if-above/.test(layout), 'criterios 6-8: estado do drawer controlado pelo helper');
+// S3 - criterios 11 a 14
+const seletor = await read('src/components/Compartilhamento/ContextoSelector.vue');
+esperar(/flex-wrap:\s*nowrap/.test(seletor), 'criterio 11: seletor com flex-wrap nowrap');
+esperar(/:deep\(\.q-btn__content\)/.test(seletor), 'criterio 11: seletor controla q-btn__content');
+esperar(/height:\s*(3[0-8]|[12]\d)px/.test(seletor), 'criterio 11: altura do seletor <= 38px');
+esperar(!/bg-white/.test(seletor.split('<q-menu')[0]), 'criterio 11: sem bloco branco no botao do header');
+esperar(/ellipsis/.test(seletor), 'criterio 11: rotulo com ellipsis');
+esperar(/obterApresentacaoContexto/.test(seletor), 'criterio 13: seletor deriva contexto da store');
+esperar(!/contextSelecionadoInternal|onMounted/.test(seletor), 'criterio 13: sem estado interno dessincronizavel');
+esperar(/min-width:\s*0/.test(layout), 'criterio 14: toolbar com min-width 0');
+esperar(/themeStore\.toggleTheme\(\)/.test(layout) && !/v-if="\$q\.screen\.xs"/.test(layout), 'criterio 14: tema permanece na toolbar em todas as larguras');
+esperar(/DateDisplay/.test(layout) && /icon="share"/.test(seletor) && /convitesPendentes/.test(seletor), 'criterio 15: header mantem DateDisplay e compartilhar com badge');
 if (failures.length > 0) {
   console.error('Falha na navegacao do header/menu:\n');
   failures.forEach((falha) => console.error(`- ${falha}`));
