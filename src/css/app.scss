@@ -302,6 +302,22 @@ body {
     flex-shrink: 0;
   }
 
+  .tabela-transacao__categoria {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 500;
+  }
+
+  .tabela-transacao__descricao {
+    font-weight: 500;
+  }
+
+  .tabela-transacao__valor {
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+  }
+
   @media (max-width: 340px) {
     .q-table__top {
       flex-wrap: wrap;

@@ -1,70 +1,72 @@
 <template>
-  <div class="espaco-itens cards-resumo">
-    <CardValores
-      :valor="acumulado.valorRendimento"
-      :icon="IconesGerenciamentoMensal.ICONE_RENDIMENTO"
-      icon-color="green"
-      label="Recebimentos"
-    />
-    <CardValores
-      :valor="acumulado.valorDespesas"
-      :icon="IconesGerenciamentoMensal.ICONE_DESPESA"
-      icon-color="red"
-      label="Despesas"
-    />
-    <CardValores
-      :valor="acumulado.valorInvestimentos"
-      :icon="IconesGerenciamentoMensal.ICONE_INVESTIMENTO"
-      icon-color="green"
-      label="Investimentos"
-    />
-    <CardValores
-      :valor="acumulado.valorFinal"
-      :icon="IconesGerenciamentoMensal.ICONE_RESTANTE"
-      :icon-color="acumulado.valorFinal < 0 ? 'red' : 'green'"
-      label="Restante"
-    />
-  </div>
-  <div class="espaco-itens">
-    <MothYearSelector
-      @update:period="handlePeriodChange"
-      :mes="useGerenciamentoMensal.mesAtual.mes"
-      :ano="useGerenciamentoMensal.mesAtual.ano"
-    />
-  </div>
-  <div>
-    <q-tabs
-      :v-model="''"
-      dense
-      align="center"
-      class="text-dark"
-      :breakpoint="0"
-      no-caps
-      inline-label
-      narrow-indicator
-      indicator-color="deep-purple-12"
-    >
-      <q-route-tab
-        name="Recebimentos"
+  <div class="mes-a-mes-container">
+    <div class="espaco-itens cards-resumo">
+      <CardValores
+        :valor="acumulado.valorRendimento"
         :icon="IconesGerenciamentoMensal.ICONE_RENDIMENTO"
-        label="Rendimentos"
-        to="/"
+        icon-color="green"
+        label="Recebimentos"
       />
-      <q-route-tab
-        name="Despesas"
+      <CardValores
+        :valor="acumulado.valorDespesas"
         :icon="IconesGerenciamentoMensal.ICONE_DESPESA"
+        icon-color="red"
         label="Despesas"
-        to="/Despesas"
       />
-      <q-route-tab
-        name="Investimentos"
+      <CardValores
+        :valor="acumulado.valorInvestimentos"
         :icon="IconesGerenciamentoMensal.ICONE_INVESTIMENTO"
+        icon-color="green"
         label="Investimentos"
-        to="/Investimentos"
       />
-    </q-tabs>
+      <CardValores
+        :valor="acumulado.valorFinal"
+        :icon="IconesGerenciamentoMensal.ICONE_RESTANTE"
+        :icon-color="acumulado.valorFinal < 0 ? 'red' : 'green'"
+        label="Restante"
+      />
+    </div>
+    <div class="espaco-itens">
+      <MothYearSelector
+        @update:period="handlePeriodChange"
+        :mes="useGerenciamentoMensal.mesAtual.mes"
+        :ano="useGerenciamentoMensal.mesAtual.ano"
+      />
+    </div>
+    <div>
+      <q-tabs
+        :v-model="''"
+        dense
+        align="center"
+        class="text-dark"
+        :breakpoint="0"
+        no-caps
+        inline-label
+        narrow-indicator
+        indicator-color="deep-purple-12"
+      >
+        <q-route-tab
+          name="Recebimentos"
+          :icon="IconesGerenciamentoMensal.ICONE_RENDIMENTO"
+          label="Rendimentos"
+          to="/"
+        />
+        <q-route-tab
+          name="Despesas"
+          :icon="IconesGerenciamentoMensal.ICONE_DESPESA"
+          label="Despesas"
+          to="/Despesas"
+        />
+        <q-route-tab
+          name="Investimentos"
+          :icon="IconesGerenciamentoMensal.ICONE_INVESTIMENTO"
+          label="Investimentos"
+          to="/Investimentos"
+        />
+      </q-tabs>
+    </div>
+    <router-view></router-view>
   </div>
-  <router-view></router-view>
 </template>
 
 <script setup lang="ts">
@@ -96,20 +98,24 @@ function getDataAtualFormatada() {
 </script>
 
 <style scoped>
-@media (max-width: 460px) {
+.mes-a-mes-container {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
 }
 
 .espaco-itens {
   margin-bottom: 5px;
 }
 
-/* Grid alinhada exatamente com .page-content-shell e a tabela (sem padding proprio) */
+/* Grid centralizada com cards compactos (~240px) acima da tabela de 1200px */
 .cards-resumo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
-  margin: 0 0 8px;
+  max-width: 500px;
+  margin: 0 auto 8px;
   padding: 0;
 }
 
@@ -124,9 +130,10 @@ function getDataAtualFormatada() {
   }
 }
 
-@media (min-width: 1100px) {
+@media (min-width: 960px) {
   .cards-resumo {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    max-width: 1008px;
   }
 }
 </style>
