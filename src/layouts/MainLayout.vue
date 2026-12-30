@@ -260,23 +260,22 @@ defineOptions({
   background: color-mix(in srgb, var(--q-primary) 16%, transparent);
 }
 
-.menu-title.menu-mini {
-  margin: 6px 8px;
+.menu-list .menu-title.menu-mini {
+  width: 48px;
+  min-height: 48px;
+  margin: 6px auto;
   padding: 0;
+  border-radius: 14px;
   justify-content: center;
 }
 
-.menu-title.menu-mini :deep(.q-item__section--avatar) {
+.menu-list .menu-title.menu-mini :deep(.q-item__section--avatar) {
   min-width: 0;
-  padding: 0;
   width: 100%;
+  padding: 0;
   align-items: center;
+  justify-content: center;
 }
-
-.menu-title.menu-mini {
-  min-height: 48px;
-}
-
 .menu-scroll :deep(.q-scrollarea__content) {
   width: 100%;
   overflow-x: hidden;
