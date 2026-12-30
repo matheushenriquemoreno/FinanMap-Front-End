@@ -104,6 +104,7 @@ igual(
 
 // Verificacoes de template
 const layout = await read('src/layouts/MainLayout.vue');
+const appStyles = await read('src/css/app.scss');
 const mensal = await read('src/pages/GerenciamentoMensal/GerenciamentoMensalPageIndex.vue');
 const dashboard = await read('src/pages/Dashbord/dashbord-Gerenciamento-Mensal.vue');
 
@@ -117,6 +118,13 @@ esperar(!/Dashbord</.test(layout), 'criterio 5: layout nao deve exibir o rotulo 
 esperar(/UserAvatar/.test(layout), 'criterio 9: layout mantem UserAvatar');
 esperar(/tituloTela/.test(layout) && /screen\.xs/.test(layout), 'criterio 3: header exibe titulo da tela no mobile');
 
+// S2 - criterios 6 a 10
+esperar(/:mini="/.test(layout) && /mini-to-overlay/.test(layout), 'criterios 6-9: drawer com mini e mini-to-overlay');
+esperar(/q-tooltip/.test(layout) && /drawerMini/.test(layout), 'criterio 9: tooltip no mini-rail');
+esperar(/aria-label="Menu"/.test(layout), 'criterio 6: botao hamburguer com aria-label Menu');
+esperar(/menu-ativo/.test(layout), 'criterio 9: destaque visual do item ativo no layout');
+esperar(/&\.menu-ativo/.test(appStyles) && !/q-router-link--active/.test(appStyles), 'criterio 10: dark mode destaca somente o item ativo exclusivo');
+esperar(!/show-if-above/.test(layout), 'criterios 6-8: estado do drawer controlado pelo helper');
 if (failures.length > 0) {
   console.error('Falha na navegacao do header/menu:\n');
   failures.forEach((falha) => console.error(`- ${falha}`));
