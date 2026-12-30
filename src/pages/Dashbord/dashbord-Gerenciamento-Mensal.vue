@@ -52,13 +52,6 @@
         </div>
       </div>
 
-      <!-- Treemap (full width) -->
-      <div class="row q-col-gutter-md q-mb-lg dashboard-section dashboard-section--delay-5">
-        <div class="col-12">
-          <DashboardCategoryTreemap />
-        </div>
-      </div>
-
       <!-- Period Chart (full width) -->
       <div class="row q-col-gutter-md q-mb-lg dashboard-section dashboard-section--delay-5">
         <div class="col-12">
@@ -81,7 +74,6 @@ import DashboardPeriodChart from 'src/components/Dashbord/DashboardPeriodChart.v
 // Novos componentes
 import DashboardBalanceCard from 'src/components/Dashbord/DashboardBalanceCard.vue';
 import DashboardTrendLineChart from 'src/components/Dashbord/DashboardTrendLineChart.vue';
-import DashboardCategoryTreemap from 'src/components/Dashbord/DashboardCategoryTreemap.vue';
 import DashboardRadialComposition from 'src/components/Dashbord/DashboardRadialComposition.vue';
 import { useDashboardStore } from 'src/stores/dashboardStore';
 import {
