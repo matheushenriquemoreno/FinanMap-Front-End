@@ -1,5 +1,5 @@
 <template>
-  <div class="q-px-md">
+  <div class="q-px-md q-pt-lg">
     <BannerModoCompartilhado />
   </div>
   <div class="row justify-center q-gutter-lg espaco-itens">
