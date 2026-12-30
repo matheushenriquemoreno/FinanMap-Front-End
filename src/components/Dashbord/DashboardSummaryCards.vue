@@ -37,47 +37,64 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useDashboardStore } from 'src/stores/dashboardStore';
+import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import Demostrativo from 'src/components/Dashbord/DemostrativoPage.vue';
-import obterDashboardService from 'src/services/DashboardService';
 
 const store = useDashboardStore();
-const service = obterDashboardService();
-const loading = ref(false);
+const compartilhamentoStore = useCompartilhamentoStore();
 
-const dados = ref({
-  rendimento: 0,
-  despesa: 0,
-  investimento: 0,
-});
+const loading = computed(() => store.resumoLoading);
 
-const dadosGrafico = ref({
-  rendimento: [] as number[],
-  despesa: [] as number[],
-  investimento: [] as number[],
-});
+const dados = computed(() => ({
+  rendimento: store.resumo?.rendimento.total ?? 0,
+  despesa: store.resumo?.despesa.total ?? 0,
+  investimento: store.resumo?.investimento.total ?? 0,
+}));
 
-const meses = ref<string[]>([]);
+const dadosGrafico = computed(() => ({
+  rendimento: store.resumo?.rendimento.tendencia ?? [],
+  despesa: store.resumo?.despesa.tendencia ?? [],
+  investimento: store.resumo?.investimento.tendencia ?? [],
+}));
+
+const periodoExibido = computed(() => store.resumoPeriodoExibido);
 
 const periodoFormatado = computed(() => {
-  const mesIni = String(store.mesInicial).padStart(2, '0');
-  const mesFim = String(store.mesFinal).padStart(2, '0');
-  return `${mesIni}/${store.anoInicial} a ${mesFim}/${store.anoFinal}`;
+  const mesIni = String(periodoExibido.value.mesInicial).padStart(2, '0');
+  const mesFim = String(periodoExibido.value.mesFinal).padStart(2, '0');
+  return `${mesIni}/${periodoExibido.value.anoInicial} a ${mesFim}/${periodoExibido.value.anoFinal}`;
 });
 
 function gerarLabels(quantidadePontos: number): string[] {
-  if (store.mesInicial === store.mesFinal && store.anoInicial === store.anoFinal) {
+  const { mesInicial, anoInicial, mesFinal, anoFinal } = periodoExibido.value;
+  if (mesInicial === mesFinal && anoInicial === anoFinal) {
     return Array.from({ length: quantidadePontos }, (_, i) => `Semana ${i + 1}`);
   }
-  const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const monthNames = [
+    'Janeiro',
+    'Fevereiro',
+    'Março',
+    'Abril',
+    'Maio',
+    'Junho',
+    'Julho',
+    'Agosto',
+    'Setembro',
+    'Outubro',
+    'Novembro',
+    'Dezembro',
+  ];
   const labels: string[] = [];
+  const incluirAno = anoInicial !== anoFinal;
 
-  let ano = store.anoInicial;
-  let mes = store.mesInicial;
+  let ano = anoInicial;
+  let mes = mesInicial;
 
-  while (ano < store.anoFinal || (ano === store.anoFinal && mes <= store.mesFinal)) {
-    labels.push(monthNames[mes - 1]!);
+  while (ano < anoFinal || (ano === anoFinal && mes <= mesFinal)) {
+    const nomeMes = monthNames[mes - 1]!;
+    labels.push(incluirAno ? `${nomeMes}/${ano}` : nomeMes);
     mes++;
     if (mes > 12) {
       mes = 1;
@@ -88,37 +105,17 @@ function gerarLabels(quantidadePontos: number): string[] {
   return labels.length > 0 ? labels : Array.from({ length: quantidadePontos }, (_, i) => `${i + 1}`);
 }
 
-async function fetchData() {
-  loading.value = true;
-  try {
-    const resumo = await service.obterResumo(store.dataInicial, store.dataFinal);
-
-    dados.value = {
-      rendimento: resumo.rendimento.total,
-      despesa: resumo.despesa.total,
-      investimento: resumo.investimento.total,
-    };
-
-    dadosGrafico.value = {
-      rendimento: resumo.rendimento.tendencia,
-      despesa: resumo.despesa.tendencia,
-      investimento: resumo.investimento.tendencia,
-    };
-
-    const quantidadePontos = resumo.rendimento.tendencia.length;
-    meses.value = gerarLabels(quantidadePontos);
-  } catch {
-    // Erro já tratado pelo handleErrorAxios no service
-  } finally {
-    loading.value = false;
-  }
-}
+const meses = computed(() => gerarLabels(dadosGrafico.value.rendimento.length));
 
 watch(
-  () => [store.dataInicial, store.dataFinal],
+  () => [
+    store.dataInicial,
+    store.dataFinal,
+    compartilhamentoStore.contextoAtivo?.proprietarioId ?? '',
+  ],
   () => {
-    fetchData();
+    void store.carregarResumo();
   },
-  { immediate: true }
+  { immediate: true },
 );
 </script>

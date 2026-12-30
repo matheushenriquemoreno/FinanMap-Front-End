@@ -130,6 +130,10 @@ watch(
   ],
   syncRouteWithStore,
 );
+
+// Força uma atualização única ao entrar na página (evita dados antigos após editar em Mês a Mês).
+// Os cards filhos compartilham a mesma Promise em andamento via dashboardStore.carregarResumo().
+void dashboardStore.carregarResumo(true);
 </script>
 
 <style scoped>

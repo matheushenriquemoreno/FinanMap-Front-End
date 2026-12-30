@@ -88,10 +88,20 @@ assert.equal(obterRotuloTipoCategoria('Despesa'), 'Despesas');
 // 5. Paleta e geometria SVG
 const paletaLight = obterPaletaCategorias('Rendimento', false, 5);
 const paletaDark = obterPaletaCategorias('Despesa', true, 5);
+const paletaInvest = obterPaletaCategorias('Investimento', false, 2);
 assert.equal(paletaLight.length, 5);
 assert.equal(paletaDark.length, 5);
+assert.equal(paletaLight[0], '#21ba45');
+assert.equal(obterPaletaCategorias('Despesa', false, 2)[0], '#c10015');
+assert.equal(paletaDark[0], '#e53935');
+assert.equal(paletaInvest[0], '#31ccec');
 assert.notEqual(paletaLight[0], paletaLight[1]);
 assert.notEqual(paletaDark[0], paletaDark[1]);
+assert.doesNotMatch(
+  paletaDark.slice(1).join(','),
+  /#94a3b8|#738096|#566275|#404a5c|#323a49/,
+  'Escala neutra escura deve usar grafite neutro do dashboard em vez de slate azulado.',
+);
 
 const aneis = calcularAneisRadiais(despesas.exibidas);
 assert.equal(aneis.length, 5);

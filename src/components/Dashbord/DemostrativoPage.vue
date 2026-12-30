@@ -8,6 +8,7 @@
     </div>
     <div v-else class="box__content q-pa-xs">
       <apexchart
+        :key="chartKey"
         :options="configuracoesGrafico"
         :series="valoresGrafico"
         height="100%"
@@ -15,6 +16,15 @@
     </div>
   </div>
 </template>
+
+<script lang="ts">
+let contadorSparklines = 0;
+
+function gerarIdSparkline() {
+  contadorSparklines += 1;
+  return `demostrativo-sparkline-${contadorSparklines}`;
+}
+</script>
 
 <script setup lang="ts">
 import type { ApexOptions } from 'apexcharts';
@@ -25,6 +35,11 @@ import { criarFormatadoresSegurosApexCharts } from 'src/helpers/SanitizeUtils';
 const { tooltipXFormatter, tooltipYTitleFormatter } = criarFormatadoresSegurosApexCharts();
 
 const $q = useQuasar();
+
+// Cada card precisa de um chart.id exclusivo e não deve compartilhar group no ApexCharts 4
+// (updateOptions em grupo sobrescreve opções/títulos entre os cards ao alternar tema).
+const chartId = gerarIdSparkline();
+const chartKey = computed(() => `${chartId}-${$q.dark.isActive ? 'dark' : 'light'}`);
 
 // Definindo props
 const props = defineProps({
@@ -67,8 +82,7 @@ const formatarValor = (valor: number) => {
 
 const configuracoesGrafico = computed<ApexOptions>(() => ({
   chart: {
-    id: 'Demostrativo',
-    group: 'sparklines',
+    id: chartId,
     type: 'area',
     height: 160,
     sparkline: { enabled: true },
@@ -101,12 +115,20 @@ const configuracoesGrafico = computed<ApexOptions>(() => ({
   },
   labels: props.mesesGrafico,
   yaxis: {
+    show: false,
     labels: {
+      show: false,
       formatter: (val) => formatarValor(val),
     },
     min: 0,
   },
-  xaxis: { type: 'category' },
+  xaxis: {
+    type: 'category',
+    categories: props.mesesGrafico,
+    labels: { show: false },
+    axisBorder: { show: false },
+    axisTicks: { show: false },
+  },
   colors: [props.corGrafico],
   title: {
     text: formatarValor(props.valor),
@@ -127,7 +149,22 @@ const configuracoesGrafico = computed<ApexOptions>(() => ({
   },
   tooltip: {
     theme: $q.dark.isActive ? 'dark' : 'light',
-    x: { show: true, formatter: tooltipXFormatter },
+    x: {
+      show: true,
+      formatter: (val: number, opts?: { dataPointIndex?: number }) => {
+        const idx = opts?.dataPointIndex;
+        const label =
+          typeof idx === 'number' && idx >= 0 && idx < props.mesesGrafico.length
+            ? props.mesesGrafico[idx]
+            : typeof val === 'number' &&
+                Number.isInteger(val) &&
+                val >= 1 &&
+                val <= props.mesesGrafico.length
+              ? props.mesesGrafico[val - 1]
+              : val;
+        return tooltipXFormatter(label ?? '');
+      },
+    },
     y: {
       title: { formatter: tooltipYTitleFormatter },
       formatter: (val) => formatarValor(val),
