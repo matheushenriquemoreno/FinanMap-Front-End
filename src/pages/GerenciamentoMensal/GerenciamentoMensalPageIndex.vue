@@ -1,7 +1,4 @@
 <template>
-  <div class="q-px-md q-pt-lg">
-    <BannerModoCompartilhado />
-  </div>
   <div class="espaco-itens cards-resumo">
     <CardValores
       :valor="acumulado.valorRendimento"
@@ -75,7 +72,6 @@ import { useGerenciamentoMensalStore } from 'src/stores/GerenciamentoMensal-stor
 import { computed, ref } from 'vue';
 import MothYearSelector from 'src/components/MothYearSelector.vue';
 import CardValores from 'src/components/CardValores.vue';
-import BannerModoCompartilhado from 'src/components/Compartilhamento/BannerModoCompartilhado.vue';
 import IconesGerenciamentoMensal from 'src/helpers/IconesGerenciamentoMensal';
 
 const dataAtual = ref(getDataAtualFormatada());
@@ -115,7 +111,7 @@ function getDataAtualFormatada() {
   width: 100%;
   max-width: 1216px;
   margin: 0 auto 8px;
-  padding: 0 8px;
+  padding: 24px 8px 0;
 }
 
 .cards-resumo > .cost-card {

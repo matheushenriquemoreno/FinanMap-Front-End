@@ -10,7 +10,19 @@
       :class="{ 'contexto-selector--compartilhado': apresentacao.compartilhado }"
       aria-label="Selecionar contexto"
     >
-      <q-icon :name="apresentacao.icone" :size="$q.screen.xs ? '16px' : '18px'" class="contexto-icone" />
+      <span v-if="apresentacao.compartilhado" class="contexto-iniciais" aria-hidden="true">
+        {{ apresentacao.iniciais }}
+        <span
+          class="contexto-status-dot"
+          :class="apresentacao.podeEditar ? 'contexto-status-dot--edicao' : 'contexto-status-dot--leitura'"
+        ></span>
+      </span>
+      <q-icon
+        v-else
+        :name="apresentacao.icone"
+        :size="$q.screen.xs ? '16px' : '18px'"
+        class="contexto-icone"
+      />
       <span class="contexto-label text-weight-medium ellipsis">{{ apresentacao.label }}</span>
       <q-icon name="arrow_drop_down" :size="$q.screen.xs ? '18px' : '22px'" class="contexto-seta" />
 
@@ -175,6 +187,40 @@ function trocarContexto(proprietarioId: string | null) {
   margin-right: 6px;
 }
 
+.contexto-iniciais {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-right: 6px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.18);
+  color: #ffffff;
+  font-size: 0.625rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.contexto-status-dot {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  box-shadow: 0 0 0 1.5px #1d1d1d;
+}
+
+.contexto-status-dot--leitura {
+  background: #f59e0b;
+}
+
+.contexto-status-dot--edicao {
+  background: #818cf8;
+}
+
 .contexto-label {
   max-width: 150px;
   font-size: 0.875rem;
@@ -192,7 +238,8 @@ function trocarContexto(proprietarioId: string | null) {
     padding: 0 2px 0 8px;
   }
 
-  .contexto-icone {
+  .contexto-icone,
+  .contexto-iniciais {
     margin-right: 4px;
   }
 
@@ -213,7 +260,8 @@ function trocarContexto(proprietarioId: string | null) {
     padding: 0 2px 0 8px;
   }
 
-  .contexto-icone {
+  .contexto-icone,
+  .contexto-iniciais {
     margin-right: 4px;
   }
 

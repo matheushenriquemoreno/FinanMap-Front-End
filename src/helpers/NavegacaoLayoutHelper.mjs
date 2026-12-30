@@ -75,15 +75,53 @@ export function recolherDrawerAposNavegacao(faixa, estado) {
   return { ...estado };
 }
 
+/** Gera até 2 iniciais para o avatar compacto do proprietário compartilhado. */
+export function obterIniciaisNome(nome) {
+  const partes = String(nome ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+  if (partes.length === 0) return '??';
+  if (partes.length === 1) return partes[0].slice(0, 2).toUpperCase();
+  return `${partes[0][0]}${partes[partes.length - 1][0]}`.toUpperCase();
+}
+
+/** Dados normalizados de exibição para o dock e o seletor em modo compartilhado. */
+export function obterInfoModoCompartilhado(contextoAtivo) {
+  if (!contextoAtivo?.proprietarioId) {
+    return {
+      ativo: false,
+      proprietarioNome: '',
+      iniciais: '',
+      podeEditar: true,
+      permissaoLabel: '',
+      permissaoCurta: '',
+    };
+  }
+  const proprietarioNome = String(contextoAtivo.proprietarioNome ?? '').trim() || 'Conta compartilhada';
+  const podeEditar = contextoAtivo.permissao === 'Editar';
+  return {
+    ativo: true,
+    proprietarioNome,
+    iniciais: obterIniciaisNome(proprietarioNome),
+    podeEditar,
+    permissaoLabel: podeEditar ? 'Edição' : 'Somente leitura',
+    permissaoCurta: podeEditar ? 'Edição' : 'Leitura',
+  };
+}
+
 /** Valor, rótulo e ícone do seletor de contexto a partir do contexto ativo da store. */
 export function obterApresentacaoContexto(contextoAtivo) {
-  if (!contextoAtivo?.proprietarioId) {
-    return { valor: '', label: 'Meus Dados', icone: 'person', compartilhado: false };
+  const info = obterInfoModoCompartilhado(contextoAtivo);
+  if (!info.ativo) {
+    return { valor: '', label: 'Meus Dados', icone: 'person', compartilhado: false, iniciais: '', podeEditar: true };
   }
   return {
     valor: contextoAtivo.proprietarioId,
-    label: `Dados de ${contextoAtivo.proprietarioNome}`,
+    label: `Dados de ${info.proprietarioNome}`,
     icone: 'share',
     compartilhado: true,
+    iniciais: info.iniciais,
+    podeEditar: info.podeEditar,
   };
 }

@@ -1,8 +1,6 @@
 <template>
   <q-page padding>
     <div class="content-limit">
-      <BannerModoCompartilhado />
-
       <!-- Filter Section -->
       <div class="dashboard-section dashboard-section--delay-0">
         <SectionFiltrarPeriodo />
@@ -54,7 +52,6 @@
 import { watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import SectionFiltrarPeriodo from 'src/components/Dashbord/SectionFiltrarPeriodo.vue';
-import BannerModoCompartilhado from 'src/components/Compartilhamento/BannerModoCompartilhado.vue';
 import DashboardSummaryCards from 'src/components/Dashbord/DashboardSummaryCards.vue';
 import DashboardCategoryChart from 'src/components/Dashbord/DashboardCategoryChart.vue';
 import DashboardCategoryDistributionChart from 'src/components/Dashbord/DashboardCategoryDistributionChart.vue';

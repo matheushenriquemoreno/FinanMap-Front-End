@@ -6,6 +6,7 @@
             title="Metas Financeiras"
             subtitle="Transforme seus sonhos em conquistas"
             button-label="Nova Meta"
+            :show-action="compartilhamentoStore.podeEditar"
             @action="abrirModalCriar"
         />
 
@@ -121,11 +122,13 @@ import ModalContribuir from 'src/components/MetasFinanceiras/ModalContribuir.vue
 import ModalDetalhesMeta from 'src/components/MetasFinanceiras/ModalDetalhesMeta.vue';
 import ModalEditarContribuicao from 'src/components/MetasFinanceiras/ModalEditarContribuicao.vue';
 import { notificarErro } from 'src/helpers/Notificacao';
+import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 
 /** Estados do filtro de arquivamento exibidos na tela. */
 type FiltroStatus = 'ativas' | 'arquivadas' | 'todas';
 
 const $q = useQuasar();
+const compartilhamentoStore = useCompartilhamentoStore();
 const service = getMetaFinanceiraService();
 
 const metas = ref<MetaFinanceiraResult[]>([]);

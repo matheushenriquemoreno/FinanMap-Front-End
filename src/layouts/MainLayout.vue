@@ -158,9 +158,14 @@
       </div>
     </q-drawer>
 
-    <q-page-container class="q-pa-xs">
-      <router-view :key="compartilhamentoStore.contextoAtivo?.proprietarioId || 'meus-dados'" />
-    </q-page-container>
+      <q-page-container
+        class="q-pa-xs"
+        :class="{ 'conteudo-com-dock': compartilhamentoStore.emModoCompartilhado }"
+      >
+        <router-view :key="compartilhamentoStore.contextoAtivo?.proprietarioId || 'meus-dados'" />
+      </q-page-container>
+
+      <ModoCompartilhadoDock :drawer-offset="drawerOffsetPx" />
 
     <ModalConfiguracoes v-model:model-value="abrirModalConfig" />
   </q-layout>
@@ -170,6 +175,7 @@
 import ModalConfiguracoes from 'src/components/Configuracoes/ModalConfiguracoes.vue';
 import DateDisplay from 'src/components/DateDisplay.vue';
 import ContextoSelector from 'src/components/Compartilhamento/ContextoSelector.vue';
+import ModoCompartilhadoDock from 'src/components/Compartilhamento/ModoCompartilhadoDock.vue';
 import { useThemeStore } from 'src/stores/theme-store';
 import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import { computed, ref, onMounted, watch } from 'vue';
@@ -205,6 +211,11 @@ const drawerOverlayAberto = computed(
     (faixaViewport.value === 'mobile' && drawerEstado.value.aberto),
 );
 const alturaCabecalhoDrawer = computed(() => (drawerMini.value ? 64 : 150));
+const drawerOffsetPx = computed(() => {
+  if (faixaViewport.value === 'mobile') return 0;
+  if (faixaViewport.value === 'tablet' || drawerMini.value) return 72;
+  return 300;
+});
 
 watch(faixaViewport, (faixa) => {
   drawerEstado.value = obterEstadoPadraoDrawer(faixa);
@@ -325,6 +336,10 @@ defineOptions({
   inset: 60px 0 0 0;
   z-index: 999;
   background: rgba(0, 0, 0, 0.4);
+}
+
+.conteudo-com-dock {
+  padding-bottom: 84px;
 }
 
 .contexto-selector-header {

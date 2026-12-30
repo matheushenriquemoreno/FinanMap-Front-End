@@ -6,6 +6,8 @@ import {
   obterApresentacaoContexto,
   obterEstadoPadraoDrawer,
   obterFaixaViewport,
+  obterInfoModoCompartilhado,
+  obterIniciaisNome,
   obterItemAtivo,
   obterItensMenuVisiveis,
   obterTituloTela,
@@ -90,17 +92,42 @@ igual(alternarDrawer('mobile', mobileAberto).aberto, false, 'criterio 8: segundo
 igual(recolherDrawerAposNavegacao('mobile', mobileAberto).aberto, false, 'criterio 8: navegar fecha');
 igual(recolherDrawerAposNavegacao('desktop', desktop), desktop, 'desktop nao muda ao navegar');
 
-// S3 - criterios 12 e 13: contexto derivado da store
+// S3 - criterios 12 e 13: contexto derivado da store e dados do dock compartilhado
 igual(
   obterApresentacaoContexto(null),
-  { valor: '', label: 'Meus Dados', icone: 'person', compartilhado: false },
+  { valor: '', label: 'Meus Dados', icone: 'person', compartilhado: false, iniciais: '', podeEditar: true },
   'criterio 12: Meus Dados',
 );
 igual(
-  obterApresentacaoContexto({ proprietarioId: 'abc', proprietarioNome: 'Ana' }),
-  { valor: 'abc', label: 'Dados de Ana', icone: 'share', compartilhado: true },
-  'criterio 12: contexto compartilhado',
+  obterApresentacaoContexto({ proprietarioId: 'abc', proprietarioNome: 'Ana Souza', permissao: 'Editar' }),
+  { valor: 'abc', label: 'Dados de Ana Souza', icone: 'share', compartilhado: true, iniciais: 'AS', podeEditar: true },
+  'criterio 12: contexto compartilhado com edicao',
 );
+igual(
+  obterInfoModoCompartilhado(null),
+  { ativo: false, proprietarioNome: '', iniciais: '', podeEditar: true, permissaoLabel: '', permissaoCurta: '' },
+  'AD-004: dock inativo em Meus Dados',
+);
+igual(
+  obterInfoModoCompartilhado({ proprietarioId: 'u1', proprietarioNome: 'Maria Silva', permissao: 'Visualizar' }),
+  {
+    ativo: true,
+    proprietarioNome: 'Maria Silva',
+    iniciais: 'MS',
+    podeEditar: false,
+    permissaoLabel: 'Somente leitura',
+    permissaoCurta: 'Leitura',
+  },
+  'AD-004: dock somente leitura',
+);
+igual(
+  obterInfoModoCompartilhado({ proprietarioId: 'u2', permissao: 'Visualizar' }).proprietarioNome,
+  'Conta compartilhada',
+  'AD-004: fallback seguro quando proprietarioNome esta ausente',
+);
+igual(obterIniciaisNome('Carlos'), 'CA', 'iniciais de nome unico');
+igual(obterIniciaisNome('Maria da Silva'), 'MS', 'iniciais de nome composto');
+igual(obterIniciaisNome(''), '??', 'iniciais fallback vazio');
 
 // Verificacoes de template
 const layout = await read('src/layouts/MainLayout.vue');
@@ -108,15 +135,24 @@ const appStyles = await read('src/css/app.scss');
 const dateDisplay = await read('src/components/DateDisplay.vue');
 const mensal = await read('src/pages/GerenciamentoMensal/GerenciamentoMensalPageIndex.vue');
 const dashboard = await read('src/pages/Dashbord/dashbord-Gerenciamento-Mensal.vue');
+const metas = await read('src/pages/MetasFinanceiras/MetasFinanceirasPage.vue');
+const compras = await read('src/pages/ComprasPlanejadas/ComprasPlanejadasPage.vue');
+const custosFixos = await read('src/pages/CustosFixos/CustosFixosPage.vue');
+const categoriaConfig = await read('src/components/Configuracoes/CategoriaConfig.vue');
+const dock = await read('src/components/Compartilhamento/ModoCompartilhadoDock.vue');
 
-// S1 - criterio 1
+// S1 - criterio 1 e AD-004 (dock unico no shell, sem banner duplicado por pagina)
 esperar(!/q-breadcrumbs/.test(mensal), 'criterio 1: Mes a Mes nao deve ter q-breadcrumbs');
 esperar(!/q-breadcrumbs/.test(dashboard), 'criterio 1: Dashboard nao deve ter q-breadcrumbs');
-esperar(/<div class="q-px-md q-pt-lg">/.test(mensal), 'criterio 1: Mes a Mes preserva espaco superior para os cards (gutter negativo)');
-esperar(/cards-resumo\s*\{[^}]*display:\s*grid[^}]*padding:\s*0 8px/.test(mensal) && /cards-resumo\s*>\s*\.cost-card\s*\{[^}]*width:\s*100%/.test(mensal), 'cards de valores de Mes a Mes devem usar grid uniforme alinhada a tabela');
-esperar(/BannerModoCompartilhado/.test(mensal), 'criterio 1: Mes a Mes mantem BannerModoCompartilhado');
-esperar(/BannerModoCompartilhado/.test(dashboard), 'criterio 1: Dashboard mantem BannerModoCompartilhado');
-esperar(/<q-page padding>[\s\S]*?<BannerModoCompartilhado\s*\/>/.test(dashboard), 'criterio 1: Dashboard mantem BannerModoCompartilhado dentro de q-page padding (sem colar no header)');
+esperar(/cards-resumo\s*\{[^}]*display:\s*grid[^}]*padding:\s*24px 8px 0/.test(mensal) && /cards-resumo\s*>\s*\.cost-card\s*\{[^}]*width:\s*100%/.test(mensal), 'cards de valores de Mes a Mes devem usar grid uniforme alinhada a tabela e com espaco superior');
+esperar(!/BannerModoCompartilhado/.test(mensal), 'AD-004: Mes a Mes nao duplica BannerModoCompartilhado (coberto pelo dock no shell)');
+esperar(!/BannerModoCompartilhado/.test(dashboard), 'AD-004: Dashboard nao duplica BannerModoCompartilhado (coberto pelo dock no shell)');
+esperar(/<ModoCompartilhadoDock/.test(layout) && /conteudo-com-dock/.test(layout), 'AD-004: MainLayout centraliza o ModoCompartilhadoDock e reserva padding-bottom');
+esperar(/obterInfoModoCompartilhado/.test(dock) && /desativarContexto/.test(dock) && /role="status"/.test(dock), 'AD-004: dock usa helper puro, permite voltar para Meus Dados e tem role status');
+esperar(/BannerModoCompartilhado/.test(categoriaConfig), 'AD-004: modal CategoriaConfig (fora do router-view) mantem aviso proprio');
+esperar(/:show-action="compartilhamentoStore\.podeEditar"/.test(metas), 'AD-004: Metas Financeiras respeita podeEditar no botao Nova Meta');
+esperar(/:show-action="compartilhamentoStore\.podeEditar"/.test(compras), 'AD-004: Compras Planejadas respeita podeEditar no botao Nova Compra');
+esperar(/emModoCompartilhado/.test(custosFixos) && /router\.replace\('\/'\)/.test(custosFixos), 'BR-008: Custos Fixos redireciona para / em modo compartilhado');
 esperar(/NavegacaoLayoutHelper/.test(layout), 'Layout deve usar NavegacaoLayoutHelper.');
 esperar(!/Dashbord</.test(layout), 'criterio 5: layout nao deve exibir o rotulo Dashbord');
 esperar(/UserAvatar/.test(layout), 'criterio 9: layout mantem UserAvatar');
