@@ -239,6 +239,38 @@ assert.match(
   'DashboardBalanceCard.vue deve atualizar o rótulo no modo Média.',
 );
 
+const demostrativoCard = read('src/components/Dashbord/DemostrativoPage.vue');
+assert.doesNotMatch(
+  demostrativoCard,
+  /id:\s*'Demostrativo'/,
+  'DemostrativoPage.vue não deve usar chart.id fixo compartilhado entre os 3 cards.',
+);
+assert.doesNotMatch(
+  demostrativoCard,
+  /group:\s*'sparklines'/,
+  'DemostrativoPage.vue não deve compartilhar group no ApexCharts 4 (evita sobrescrever cards ao alternar tema).',
+);
+assert.match(
+  demostrativoCard,
+  /yaxis:\s*\{[\s\S]*?show:\s*false/,
+  'DemostrativoPage.vue deve ocultar o eixo Y explicitamente para evitar rótulos cortados.',
+);
+assert.match(
+  demostrativoCard,
+  /categories:\s*props\.mesesGrafico/,
+  'DemostrativoPage.vue deve informar xaxis.categories para o tooltip não exibir índice numérico.',
+);
+assert.match(
+  demostrativoCard,
+  /props\.mesesGrafico\[idx\]/,
+  'DemostrativoPage.vue deve resolver o rótulo do mês no tooltip pelo dataPointIndex.',
+);
+assert.match(
+  summaryCards,
+  /'Setembro'/,
+  'DashboardSummaryCards.vue deve fornecer os nomes dos meses por extenso nos sparklines.',
+);
+
 console.log(
   'Dashboard (resumo centralizado, deduplicação HTTP e paridade de média mensal entre Saldo e Resumo) validado.',
 );

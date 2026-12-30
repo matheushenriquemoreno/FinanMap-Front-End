@@ -72,14 +72,29 @@ function gerarLabels(quantidadePontos: number): string[] {
   if (mesInicial === mesFinal && anoInicial === anoFinal) {
     return Array.from({ length: quantidadePontos }, (_, i) => `Semana ${i + 1}`);
   }
-  const monthNames = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+  const monthNames = [
+    'Janeiro',
+    'Fevereiro',
+    'Março',
+    'Abril',
+    'Maio',
+    'Junho',
+    'Julho',
+    'Agosto',
+    'Setembro',
+    'Outubro',
+    'Novembro',
+    'Dezembro',
+  ];
   const labels: string[] = [];
+  const incluirAno = anoInicial !== anoFinal;
 
   let ano = anoInicial;
   let mes = mesInicial;
 
   while (ano < anoFinal || (ano === anoFinal && mes <= mesFinal)) {
-    labels.push(monthNames[mes - 1]!);
+    const nomeMes = monthNames[mes - 1]!;
+    labels.push(incluirAno ? `${nomeMes}/${ano}` : nomeMes);
     mes++;
     if (mes > 12) {
       mes = 1;
