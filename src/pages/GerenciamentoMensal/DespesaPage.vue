@@ -10,8 +10,6 @@
       row-key="id"
       color="primary"
       flat
-      bordered
-      table-class="text-dark text-center"
       v-model:pagination="pagination"
       :rows-per-page-options="[$q.screen.gt.xs ? 7 : 5, 9, 12, 15, 18, 21]"
       :loading="useGerenciamentoMensal.loading"
@@ -22,33 +20,43 @@
         <div class="tabela-despesas__topo">
           <div class="tabela-despesas__cabecalho">
             <q-input
+              outlined
+              rounded
               dense
               clearable
               debounce="200"
-              label="Descrição ou categoria"
+              placeholder="Buscar por descrição ou categoria..."
               color="primary"
               v-model="filter"
               class="tabela-transacao__busca"
             >
-              <template v-slot:append>
-                <q-icon name="search" />
+              <template v-slot:prepend>
+                <q-icon name="search" size="18px" />
               </template>
             </q-input>
 
-            <!-- Desktop: botões de ação em lote inline, como antes -->
+            <!-- Desktop: botões de ação em lote inline -->
             <section v-if="$q.screen.gt.xs" class="tabela-transacao__acoes">
               <q-btn
                 v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
+                unelevated
+                no-caps
                 color="primary"
                 icon="date_range"
+                label="Replicar"
+                class="fm-btn-primario"
                 @click="() => enviarRegistrosSelecionadosParaProximoMes()"
               >
                 <q-tooltip>Replicar para próximos meses</q-tooltip>
               </q-btn>
               <q-btn
                 v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
-                color="primary"
-                icon="delete_forever"
+                unelevated
+                no-caps
+                color="negative"
+                icon="delete_outline"
+                label="Excluir"
+                class="fm-btn-primario"
                 @click="() => excluirRegistrosSelecionados()"
               >
                 <q-tooltip>Excluir selecionadas</q-tooltip>
@@ -60,16 +68,24 @@
                   existeSelecionadaNaoPaga &&
                   podeAlternarPaga
                 "
+                unelevated
+                no-caps
                 color="positive"
                 icon="check_circle"
+                label="Marcar pagas"
+                class="fm-btn-primario"
                 @click="() => marcarSelecionadasComoPagas()"
               >
                 <q-tooltip>Marcar como pagas</q-tooltip>
               </q-btn>
               <q-btn
                 v-if="existeRegistroSelecionados === false && compartilhamentoStore.podeEditar"
+                unelevated
+                no-caps
                 color="primary"
                 icon="add"
+                label="Nova despesa"
+                class="fm-btn-primario"
                 @click="() => abriModalAdicionar()"
                 :loading="useGerenciamentoMensal.loading"
               >
@@ -131,8 +147,11 @@
             <!-- Mobile, sem seleção: só o botão de adicionar -->
             <section v-else-if="compartilhamentoStore.podeEditar" class="tabela-transacao__acoes">
               <q-btn
+                unelevated
                 color="primary"
                 icon="add"
+                class="fm-btn-primario"
+                aria-label="Adicionar despesa"
                 @click="() => abriModalAdicionar()"
                 :loading="useGerenciamentoMensal.loading"
               />
@@ -210,6 +229,10 @@
         <q-th :props="props" style="width: 350px">
           {{ props.col.label }}
         </q-th>
+      </template>
+
+      <template v-slot:header-selection="scope">
+        <q-checkbox dense v-model="scope.selected" />
       </template>
 
       <template v-slot:body="props">
@@ -359,20 +382,20 @@ const despesasColumns: any[] = [
     name: 'categoriaNome',
     field: 'categoriaNome',
     label: 'Categoria',
-    align: 'center',
+    align: 'left',
   },
   {
     name: 'descricao',
     field: 'descricao',
     label: 'Descrição',
     format: (val: string) => `${val.trim()}`,
-    align: 'center',
+    align: 'left',
   },
   {
     name: 'valor',
     label: 'Valor',
     field: 'valor',
-    align: 'center',
+    align: 'right',
     format: (val: number) =>
       val ? val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '',
     sortable: true,
@@ -382,7 +405,7 @@ const despesasColumns: any[] = [
     name: 'acoes',
     field: 'acoes',
     label: 'Ações',
-    align: 'center',
+    align: 'right',
   },
 ];
 

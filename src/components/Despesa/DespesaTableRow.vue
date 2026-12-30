@@ -1,6 +1,10 @@
 <template>
-  <q-td key="selecao">
-    <q-checkbox v-if="showSelected && !propsLocal.row.despesaOrigemId" v-model="propsLocal.selected" />
+  <q-td key="selecao" auto-width>
+    <q-checkbox
+      v-if="showSelected && !propsLocal.row.despesaOrigemId"
+      dense
+      v-model="propsLocal.selected"
+    />
     <q-icon v-else-if="showSelected && propsLocal.row.despesaOrigemId" name="lock" color="grey" size="xs">
       <q-tooltip>Despesas em lote devem ser excluídas individualmente</q-tooltip>
     </q-icon>
@@ -13,13 +17,22 @@
     @touchend="onToque"
   >
     <div class="coluna-nome-categoria">
+      <span class="fm-categoria-item">
+        <span class="fm-categoria-dot fm-categoria-dot--despesa" aria-hidden="true" />
+        <span>{{ propsLocal.row.categoriaNome }}</span>
+      </span>
+
       <q-btn
         v-if="propsLocal.row.ehDespesaAgrupadora"
-        size="sm"
+        flat
+        dense
+        size="xs"
         color="primary"
         round
-        @click="onExpandClick"
-        :icon="propsLocal.expand ? 'arrow_drop_up' : 'arrow_drop_down'"
+        class="btn-expandir-agrupadora"
+        aria-label="Expandir despesas agrupadas"
+        @click.stop="onExpandClick"
+        :icon="propsLocal.expand ? 'expand_less' : 'expand_more'"
       >
         <q-tooltip
           v-if="!propsLocal.expand"
@@ -31,11 +44,6 @@
           >Buscar Despesas Agrupadas</q-tooltip
         >
       </q-btn>
-
-      <div class="categoria-texto">
-        <q-icon name="arrow_downward" color="red" size="xs" />
-        <span>{{ propsLocal.row.categoriaNome }}</span>
-      </div>
     </div>
   </q-td>
 
@@ -47,7 +55,7 @@
   -->
   <q-td
     key="descricao"
-    class="coluna-descricao"
+    class="coluna-descricao fm-celula-descricao"
     :class="{ 'cursor-pointer': podeAlternarNaLinha }"
     @dblclick="onDuploClique"
     @touchend="onToque"
@@ -113,9 +121,16 @@
   <!-- Editar Valor -->
   <q-td
     key="valor"
+    class="text-right"
     :class="podeEditar && !propsLocal.row.despesaOrigemId ? 'cursor-pointer' : ''"
   >
-    <span class="despesa-valor" :class="{ 'despesa-valor--paga': exibicaoPaga }">
+    <span class="fm-valor-celula despesa-valor" :class="{ 'despesa-valor--paga': exibicaoPaga }">
+      <q-icon
+        v-if="podeEditar && !propsLocal.row.despesaOrigemId"
+        name="edit"
+        size="14px"
+        class="fm-valor-celula__edit-icon"
+      />
       <ValorPadraoBR :valor="propsLocal.row.valor" />
     </span>
     <q-popup-edit
@@ -148,84 +163,94 @@
   </q-td>
 
   <!-- Ações -->
-  <q-td key="acoes" class="text-center">
-    <section class="q-gutter-sm" v-if="$q.screen.gt.xs && podeEditar">
+  <q-td key="acoes" class="text-right">
+    <section class="fm-acoes-linha" v-if="$q.screen.gt.xs && podeEditar">
       <q-btn
-        style="font-size: 11px"
+        flat
         round
+        dense
         size="sm"
-        color="primary"
-        icon="edit_note"
+        class="fm-acao-btn fm-acao-btn--editar"
+        icon="edit"
+        aria-label="Editar despesa"
         @click="editarDespesa"
       >
-        <q-tooltip transition-show="scale" transition-hide="scale" class="bg-primary"
-          >Editar</q-tooltip
-        >
+        <q-tooltip>Editar</q-tooltip>
       </q-btn>
       <q-btn
         v-if="podeAlternarPaga"
         round
-        style="font-size: 11px"
-        :color="corBotaoAlternarPaga"
+        flat
+        dense
+        size="sm"
+        class="fm-acao-btn"
+        :class="estaPaga ? 'fm-acao-btn--desmarcar-paga' : 'fm-acao-btn--marcar-paga'"
         :icon="estaPaga ? 'undo' : 'check_circle'"
         :loading="carregandoPaga"
         :disable="carregandoPaga"
         @click="alternarPagaDespesa"
       >
-        <q-tooltip
-          transition-show="scale"
-          transition-hide="scale"
-          :class="estaPaga ? 'bg-blue-grey-8' : 'bg-positive'"
-        >{{ estaPaga ? 'Desmarcar como paga' : 'Marcar como paga' }}</q-tooltip>
+        <q-tooltip>{{ estaPaga ? 'Desmarcar como paga' : 'Marcar como paga' }}</q-tooltip>
       </q-btn>
       <q-btn
+        flat
         round
-        style="font-size: 11px"
-        color="red"
-        icon="delete_forever"
+        dense
+        size="sm"
+        class="fm-acao-btn fm-acao-btn--excluir"
+        icon="delete_outline"
+        aria-label="Excluir despesa"
         @click="excluirDespesa"
       >
-        <q-tooltip transition-show="scale" transition-hide="scale" class="bg-red"
-          >Excluir</q-tooltip
-        >
+        <q-tooltip>Excluir</q-tooltip>
       </q-btn>
     </section>
-    <section class="q-gutter-sm" v-else-if="!$q.screen.gt.xs && podeEditar">
-      <q-btn-dropdown round dense color="primary">
-        <q-list bordered separator>
-          <q-item clickable v-ripple v-close-popup @click="editarDespesa">
-            <q-item-section class="text-weight-medium">Editar</q-item-section>
-            <q-item-section avatar>
-              <q-icon size="md" color="primary" name="edit_note" />
-            </q-item-section>
-          </q-item>
-          <q-item
-            v-if="podeAlternarPaga"
-            clickable
-            v-ripple
-            v-close-popup
-            :disable="carregandoPaga"
-            @click="alternarPagaDespesa"
-          >
-            <q-item-section class="text-weight-medium">{{
-              estaPaga ? 'Desmarcar como paga' : 'Marcar como paga'
-            }}</q-item-section>
-            <q-item-section avatar>
-              <q-icon
-                size="md"
-                :color="corIconeAlternarPagaMobile"
-                :name="estaPaga ? 'undo' : 'check_circle'"
-              />
-            </q-item-section>
-          </q-item>
-          <q-item clickable v-ripple v-close-popup @click="excluirDespesa">
-            <q-item-section class="text-weight-medium">Excluir</q-item-section>
-            <q-item-section avatar>
-              <q-icon size="md" color="red" name="delete_forever" />
-            </q-item-section>
-          </q-item>
-        </q-list>
-      </q-btn-dropdown>
+    <section class="fm-acoes-linha" v-else-if="!$q.screen.gt.xs && podeEditar">
+      <q-btn
+        flat
+        round
+        dense
+        size="sm"
+        class="fm-acao-btn"
+        icon="more_vert"
+        aria-label="Ações da despesa"
+      >
+        <q-menu auto-close>
+          <q-list bordered separator style="min-width: 170px">
+            <q-item clickable v-ripple v-close-popup @click="editarDespesa">
+              <q-item-section class="text-weight-medium">Editar</q-item-section>
+              <q-item-section avatar>
+                <q-icon size="sm" color="primary" name="edit" />
+              </q-item-section>
+            </q-item>
+            <q-item
+              v-if="podeAlternarPaga"
+              clickable
+              v-ripple
+              v-close-popup
+              :disable="carregandoPaga"
+              @click="alternarPagaDespesa"
+            >
+              <q-item-section class="text-weight-medium">{{
+                estaPaga ? 'Desmarcar como paga' : 'Marcar como paga'
+              }}</q-item-section>
+              <q-item-section avatar>
+                <q-icon
+                  size="sm"
+                  :color="corIconeAlternarPagaMobile"
+                  :name="estaPaga ? 'undo' : 'check_circle'"
+                />
+              </q-item-section>
+            </q-item>
+            <q-item clickable v-ripple v-close-popup @click="excluirDespesa">
+              <q-item-section class="text-weight-medium">Excluir</q-item-section>
+              <q-item-section avatar>
+                <q-icon size="sm" color="negative" name="delete_outline" />
+              </q-item-section>
+            </q-item>
+          </q-list>
+        </q-menu>
+      </q-btn>
     </section>
     <div v-else class="text-grey-6 text-caption">Somente leitura</div>
   </q-td>
@@ -299,11 +324,6 @@ const tooltipStatus = computed(() =>
     podeEditar: props.podeEditar,
   }),
 );
-
-const corBotaoAlternarPaga = computed(() => {
-  if (!estaPaga.value) return 'positive';
-  return $q.dark.isActive ? 'blue-grey-5' : 'blue-grey-7';
-});
 
 const corIconeAlternarPagaMobile = computed(() => {
   if (!estaPaga.value) return 'positive';
@@ -402,21 +422,18 @@ function onExpandClick() {
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
-  column-gap: 8px;
-  justify-content: center;
+  column-gap: 4px;
+  justify-content: flex-start;
 }
 
-.categoria-texto {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  font-weight: 500;
+.btn-expandir-agrupadora {
+  background-color: var(--fm-primary-soft);
 }
 
 .coluna-descricao {
   white-space: normal;
-  word-wrap: break-word; /* Para compatibilidade antiga */
-  overflow-wrap: break-word; /* Recomendado atualmente */
+  word-wrap: break-word;
+  overflow-wrap: break-word;
   max-width: 350px;
   min-width: 180px;
 }
@@ -425,7 +442,7 @@ function onExpandClick() {
   display: inline-flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 6px 8px;
 }
 
@@ -443,6 +460,8 @@ function onExpandClick() {
   font-weight: 600;
   line-height: 1.45;
   letter-spacing: 0.01em;
+  white-space: nowrap;
+  flex-shrink: 0;
   border: 1px solid transparent;
   cursor: pointer;
   transition:

@@ -6,11 +6,10 @@
       class="tabela-transacao"
       :rows="investimentos"
       :columns="investimentosColumns"
+      :filter="filter"
       row-key="id"
       color="primary"
       flat
-      bordered
-      table-class="text-dark text-center"
       v-model:pagination="pagination"
       :rows-per-page-options="[$q.screen.gt.xs ? 7 : 5, 9, 12, 15, 18, 21]"
       :loading="useGerenciamentoMensal.loading"
@@ -19,15 +18,18 @@
     >
       <template v-slot:top-left>
         <q-input
+          outlined
+          rounded
           dense
-          debounce="300"
-          label="Descrição"
+          clearable
+          debounce="200"
+          placeholder="Buscar por descrição..."
           color="primary"
           v-model="filter"
           class="tabela-transacao__busca"
         >
-          <template v-slot:append>
-            <q-icon name="search" />
+          <template v-slot:prepend>
+            <q-icon name="search" size="18px" />
           </template>
         </q-input>
       </template>
@@ -36,50 +38,79 @@
         <section class="tabela-transacao__acoes">
           <q-btn
             v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
+            unelevated
+            no-caps
             color="primary"
             icon="date_range"
+            :label="$q.screen.gt.xs ? 'Replicar' : undefined"
+            class="fm-btn-primario"
             @click="() => enviarRegistrosSelecionadosParaProximoMes()"
-          />
+          >
+            <q-tooltip>Replicar para próximos meses</q-tooltip>
+          </q-btn>
           <q-btn
             v-if="existeRegistroSelecionados && compartilhamentoStore.podeEditar"
-            color="primary"
-            icon="delete_forever"
+            unelevated
+            no-caps
+            color="negative"
+            icon="delete_outline"
+            :label="$q.screen.gt.xs ? 'Excluir' : undefined"
+            class="fm-btn-primario"
             @click="() => excluirRegistrosSelecionados()"
-          />
+          >
+            <q-tooltip>Excluir selecionados</q-tooltip>
+          </q-btn>
           <q-btn
             v-if="existeRegistroSelecionados === false && compartilhamentoStore.podeEditar"
+            unelevated
+            no-caps
             color="primary"
             icon="add"
+            :label="$q.screen.gt.xs ? 'Novo investimento' : undefined"
+            class="fm-btn-primario"
             @click="() => abriModalAdicionar()"
             :loading="useGerenciamentoMensal.loading"
-          />
+          >
+            <q-tooltip v-if="!$q.screen.gt.xs">Novo investimento</q-tooltip>
+          </q-btn>
         </section>
+      </template>
+
+      <template v-slot:header-selection="scope">
+        <q-checkbox dense v-model="scope.selected" />
       </template>
 
       <template v-slot:body="props">
         <q-tr :props="props">
-          <q-td key="categoriaNome" :props="props">
-            <q-checkbox v-model="props.selected" />
+          <q-td key="selecao" auto-width>
+            <q-checkbox dense v-model="props.selected" />
           </q-td>
 
           <q-td key="categoriaNome" :props="props" class="no-pointer-events">
-            <q-icon :name="IconesGerenciamentoMensal.ICONE_INVESTIMENTO" color="green" size="xs" />
-            {{ props.row.categoriaNome }}
+            <span class="fm-categoria-item">
+              <span class="fm-categoria-dot fm-categoria-dot--investimento" aria-hidden="true" />
+              <span>{{ props.row.categoriaNome }}</span>
+            </span>
           </q-td>
-          <q-td
-            class="no-pointer-events"
-            v-for="col in props.cols.filter(
-              (x: any) => x.name != 'acoes' && x.name != 'categoriaNome' && x.name != 'valor',
-            )"
-            :key="col.name"
-            :props="props"
-          >
-            {{ col.value }}
+          <q-td key="Descricao" :props="props" class="no-pointer-events fm-celula-descricao">
+            {{ props.row.descricao?.trim() }}
           </q-td>
 
           <!-- Editar Valor -->
-          <q-td key="valor" :props="props" :class="compartilhamentoStore.podeEditar ? 'cursor-pointer' : ''">
-            <ValorPadraoBR :valor="props.row.valor" />
+          <q-td
+            key="valor"
+            :props="props"
+            :class="compartilhamentoStore.podeEditar ? 'cursor-pointer' : ''"
+          >
+            <span class="fm-valor-celula">
+              <q-icon
+                v-if="compartilhamentoStore.podeEditar"
+                name="edit"
+                size="14px"
+                class="fm-valor-celula__edit-icon"
+              />
+              <ValorPadraoBR :valor="props.row.valor" />
+            </span>
             <q-popup-edit
               v-if="compartilhamentoStore.podeEditar"
               v-model.number="props.row.valor"
@@ -106,53 +137,77 @@
             </q-popup-edit>
           </q-td>
           <!-- Ações -->
-          <q-td class="text-center" :props="props" key="acoes">
-            <section class="q-gutter-sm" v-if="$q.screen.gt.xs && compartilhamentoStore.podeEditar">
+          <q-td :props="props" key="acoes">
+            <section
+              class="fm-acoes-linha"
+              v-if="$q.screen.gt.xs && compartilhamentoStore.podeEditar"
+            >
               <q-btn
-                style="font-size: 11px"
+                flat
                 round
+                dense
                 size="sm"
-                color="primary"
-                icon="edit_note"
+                class="fm-acao-btn fm-acao-btn--editar"
+                icon="edit"
+                aria-label="Editar investimento"
                 @click="abriModalEditarInvestimento(props.row)"
               >
-                <q-tooltip transition-show="scale" transition-hide="scale" class="bg-primary"
-                  >Editar</q-tooltip
-                >
+                <q-tooltip>Editar</q-tooltip>
               </q-btn>
               <q-btn
+                flat
                 round
-                style="font-size: 11px"
-                color="red"
-                icon="delete_forever"
+                dense
+                size="sm"
+                class="fm-acao-btn fm-acao-btn--excluir"
+                icon="delete_outline"
+                aria-label="Excluir investimento"
                 @click="excluir(props.row.id)"
               >
-                <q-tooltip transition-show="scale" transition-hide="scale" class="bg-red"
-                  >Excluir</q-tooltip
-                >
+                <q-tooltip>Excluir</q-tooltip>
               </q-btn>
             </section>
-            <section class="q-gutter-sm" v-else-if="!$q.screen.gt.xs && compartilhamentoStore.podeEditar">
-              <q-btn-dropdown round dense color="primary">
-                <q-list bordered separator>
-                  <q-item clickable v-ripple @click="abriModalEditarInvestimento(props.row)">
-                    <q-item-section class="text-weight-medium">Editar</q-item-section>
-                    <q-item-section avatar>
-                      <q-icon size="md" color="primary" name="edit_note" />
-                    </q-item-section>
-                  </q-item>
-                  <q-item clickable v-ripple @click="excluir(props.row.id)">
-                    <q-item-section class="text-weight-medium">Excluir</q-item-section>
-                    <q-item-section avatar>
-                      <q-icon size="md" color="red" name="delete_forever" />
-                    </q-item-section>
-                  </q-item>
-                </q-list>
-              </q-btn-dropdown>
+            <section
+              class="fm-acoes-linha"
+              v-else-if="!$q.screen.gt.xs && compartilhamentoStore.podeEditar"
+            >
+              <q-btn
+                flat
+                round
+                dense
+                size="sm"
+                class="fm-acao-btn"
+                icon="more_vert"
+                aria-label="Ações do investimento"
+              >
+                <q-menu auto-close>
+                  <q-list bordered separator style="min-width: 150px">
+                    <q-item clickable v-ripple @click="abriModalEditarInvestimento(props.row)">
+                      <q-item-section class="text-weight-medium">Editar</q-item-section>
+                      <q-item-section avatar>
+                        <q-icon size="sm" color="primary" name="edit" />
+                      </q-item-section>
+                    </q-item>
+                    <q-item clickable v-ripple @click="excluir(props.row.id)">
+                      <q-item-section class="text-weight-medium">Excluir</q-item-section>
+                      <q-item-section avatar>
+                        <q-icon size="sm" color="negative" name="delete_outline" />
+                      </q-item-section>
+                    </q-item>
+                  </q-list>
+                </q-menu>
+              </q-btn>
             </section>
             <div v-else class="text-grey-6 text-caption">Somente leitura</div>
           </q-td>
         </q-tr>
+      </template>
+
+      <template v-slot:no-data>
+        <div class="fm-tabela-vazio">
+          <q-icon name="timeline" color="grey-6" size="28px" />
+          <span>Nenhum investimento cadastrado neste mês.</span>
+        </div>
       </template>
     </q-table>
   </div>
@@ -191,7 +246,6 @@ import { useCompartilhamentoStore } from 'src/stores/compartilhamento-store';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useQuasar } from 'quasar';
 import getInvestimentoService from 'src/services/transacao/InvestimentoService';
-import IconesGerenciamentoMensal from 'src/helpers/IconesGerenciamentoMensal';
 import { periodoAbrangeMes } from 'src/helpers/ReplicarTransacaoHelper.mjs';
 
 // services
@@ -208,20 +262,20 @@ const investimentosColumns: any[] = [
     name: 'categoriaNome',
     field: 'categoriaNome',
     label: 'Categoria',
-    align: 'center',
+    align: 'left',
   },
   {
     name: 'Descricao',
     field: 'descricao',
     label: 'Descrição',
     format: (val: string) => `${val.trim()}`,
-    align: 'center',
+    align: 'left',
   },
   {
     name: 'valor',
     label: 'Valor',
     field: 'valor',
-    align: 'center',
+    align: 'right',
     format: (val: number) =>
       val ? val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }) : '',
     sortable: true,
@@ -231,7 +285,7 @@ const investimentosColumns: any[] = [
     name: 'acoes',
     field: 'acoes',
     label: 'Ações',
-    align: 'center',
+    align: 'right',
   },
 ];
 const investimentos = ref<InvestimentoResult[]>([]);
