@@ -155,6 +155,19 @@ esperar(/obterInfoModoCompartilhado/.test(dock) && /desativarContexto/.test(dock
 esperar(/BannerModoCompartilhado/.test(categoriaConfig), 'AD-004: modal CategoriaConfig (fora do router-view) mantem aviso proprio');
 esperar(/:show-action="compartilhamentoStore\.podeEditar"/.test(metas), 'AD-004: Metas Financeiras respeita podeEditar no botao Nova Meta');
 esperar(/filtroExibido/.test(metas) && /alturaMinimaTravada/.test(metas) && /carregandoInicial/.test(metas) && /recarregando/.test(metas), 'Metas Financeiras mantem cards montados com overlay e altura travada na troca de filtro');
+const modalCriarMeta = await read('src/components/MetasFinanceiras/ModalCriarMeta.vue');
+const modalCompraForm = await read('src/components/ComprasPlanejadas/CompraPlanejadaFormModal.vue');
+const modalCriarCusto = await read('src/components/CustosFixos/ModalCriarCustoFixo.vue');
+const modalEditarCusto = await read('src/components/CustosFixos/ModalEditarCustoFixo.vue');
+esperar(/\.fm-modal\s*\{/.test(appStyles) && /\.fm-modal__footer\s*\{/.test(appStyles), 'design system .fm-modal definido em src/css/app.scss');
+for (const [nome, conteudo] of [
+  ['ModalCriarMeta', modalCriarMeta],
+  ['CompraPlanejadaFormModal', modalCompraForm],
+  ['ModalCriarCustoFixo', modalCriarCusto],
+  ['ModalEditarCustoFixo', modalEditarCusto],
+]) {
+  esperar(/fm-modal/.test(conteudo) && /fm-modal__footer/.test(conteudo) && /hide-bottom-space/.test(conteudo), `${nome} deve seguir o design system .fm-modal`);
+}
 esperar(/:show-action="compartilhamentoStore\.podeEditar"/.test(compras), 'AD-004: Compras Planejadas respeita podeEditar no botao Nova Compra');
 esperar(/emModoCompartilhado/.test(custosFixos) && /router\.replace\('\/'\)/.test(custosFixos), 'BR-008: Custos Fixos redireciona para / em modo compartilhado');
 esperar(/NavegacaoLayoutHelper/.test(layout), 'Layout deve usar NavegacaoLayoutHelper.');

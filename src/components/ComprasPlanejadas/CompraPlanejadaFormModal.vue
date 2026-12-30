@@ -1,12 +1,12 @@
 <template>
   <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-    <q-card class="compra-form-modal">
-      <q-card-section class="compra-form-modal__header row items-center q-pb-none">
-        <div>
-          <div class="text-h6 text-bold">
+    <q-card class="fm-modal compra-form-modal">
+      <q-card-section class="fm-modal__header">
+        <div class="col">
+          <div class="text-h6 text-bold fm-modal__title">
             {{ props.compra ? 'Editar compra planejada' : 'Nova compra planejada' }}
           </div>
-          <div class="text-caption text-grey-6 q-mt-xs">
+          <div class="text-caption fm-modal__subtitle q-mt-xs">
             {{
               props.compra
                 ? 'Atualize o plano sem perder os links pesquisados.'
@@ -14,58 +14,74 @@
             }}
           </div>
         </div>
-        <q-space />
         <q-btn icon="close" flat round dense aria-label="Fechar" v-close-popup />
       </q-card-section>
 
-      <q-card-section class="compra-form-modal__body">
-        <q-form ref="formRef" class="q-gutter-md" @submit.prevent="submeter">
-          <q-input
-            v-model="form.nome"
-            outlined
-            rounded
-            label="O que você quer comprar?"
-            placeholder="Ex.: notebook para trabalho"
-            maxlength="120"
-            counter
-            :rules="[validarNomeCompra]"
-            autofocus
-          />
+      <q-separator class="fm-modal__separator" />
 
-          <MoneyInputBR
-            v-model="form.valorEstimado"
-            label="Valor estimado"
-            placeholder="0,00"
-            :dense="false"
-            :rules="[validarValorCompra]"
-          />
+      <q-form ref="formRef" class="fm-modal__form" @submit.prevent="submeter">
+        <q-card-section class="fm-modal__body">
+          <div>
+            <label class="fm-modal__label">O que você quer comprar?</label>
+            <q-input
+              v-model="form.nome"
+              outlined
+              rounded
+              dense
+              placeholder="Ex.: notebook para trabalho"
+              maxlength="120"
+              counter
+              :rules="[validarNomeCompra]"
+              hide-bottom-space
+              autofocus
+            />
+          </div>
 
-          <q-select
-            v-model="form.prioridade"
-            :options="prioridadesCompraPlanejada"
-            outlined
-            rounded
-            emit-value
-            map-options
-            label="Prioridade"
-            :rules="[validarPrioridadeCompra]"
-          >
-            <template #prepend>
-              <q-icon name="flag" color="primary" />
-            </template>
-          </q-select>
+          <div>
+            <label class="fm-modal__label">Valor estimado (R$)</label>
+            <MoneyInputBR
+              v-model="form.valorEstimado"
+              label=""
+              placeholder="0,00"
+              :rules="[validarValorCompra]"
+              hide-bottom-space
+            />
+          </div>
 
-          <q-input
-            v-model="form.descricao"
-            outlined
-            rounded
-            type="textarea"
-            autogrow
-            label="Observação (opcional)"
-            placeholder="Por que essa compra importa?"
-            maxlength="500"
-            counter
-          />
+          <div>
+            <label class="fm-modal__label">Prioridade</label>
+            <q-select
+              v-model="form.prioridade"
+              :options="prioridadesCompraPlanejada"
+              outlined
+              rounded
+              dense
+              emit-value
+              map-options
+              placeholder="Selecione a prioridade"
+              :rules="[validarPrioridadeCompra]"
+              hide-bottom-space
+            >
+              <template #prepend>
+                <q-icon name="flag" color="primary" />
+              </template>
+            </q-select>
+          </div>
+
+          <div>
+            <label class="fm-modal__label">Observação (opcional)</label>
+            <q-input
+              v-model="form.descricao"
+              outlined
+              rounded
+              dense
+              type="textarea"
+              autogrow
+              placeholder="Por que essa compra importa?"
+              maxlength="500"
+              counter
+            />
+          </div>
 
           <section
             class="links-section"
@@ -107,6 +123,7 @@
                 label="Loja"
                 placeholder="Ex.: Loja A"
                 :rules="[validarNomeLoja]"
+                hide-bottom-space
               />
               <q-input
                 v-model="link.url"
@@ -118,6 +135,7 @@
                 placeholder="https://..."
                 type="url"
                 :rules="[validarUrlLoja]"
+                hide-bottom-space
               />
               <q-btn
                 flat
@@ -130,21 +148,24 @@
               />
             </div>
           </section>
+        </q-card-section>
 
-          <div class="compra-form-modal__actions row justify-end q-gutter-sm q-mt-lg">
-            <q-btn flat label="Cancelar" color="grey-7" v-close-popup />
-            <q-btn
-              type="submit"
-              :label="props.compra ? 'Salvar alterações' : 'Salvar'"
-              color="primary"
-              rounded
-              unelevated
-              :loading="loading"
-              :disable="loading"
-            />
-          </div>
-        </q-form>
-      </q-card-section>
+        <q-separator class="fm-modal__separator" />
+
+        <q-card-actions class="fm-modal__footer">
+          <q-btn flat no-caps label="Cancelar" color="grey-7" v-close-popup />
+          <q-btn
+            type="submit"
+            no-caps
+            :label="props.compra ? 'Salvar alterações' : 'Salvar'"
+            color="primary"
+            rounded
+            unelevated
+            :loading="loading"
+            :disable="loading"
+          />
+        </q-card-actions>
+      </q-form>
     </q-card>
   </q-dialog>
 </template>
@@ -268,29 +289,7 @@ async function submeter() {
 
 <style lang="scss" scoped>
 .compra-form-modal {
-  width: min(680px, calc(100vw - 32px));
-  max-width: calc(100vw - 32px);
-  border-radius: 18px;
-
-  &__header,
-  &__body {
-    @media (max-width: 520px) {
-      padding-left: 16px;
-      padding-right: 16px;
-    }
-  }
-
-  &__actions {
-    @media (max-width: 520px) {
-      flex-direction: column-reverse;
-      align-items: stretch;
-
-      :deep(.q-btn) {
-        width: 100%;
-        margin-left: 0;
-      }
-    }
-  }
+  --fm-modal-width: 640px;
 }
 
 .links-section {

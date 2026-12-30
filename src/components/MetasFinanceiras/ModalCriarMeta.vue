@@ -1,38 +1,44 @@
 <template>
     <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-        <q-card class="modal-criar-meta-card">
-            <q-card-section class="row items-center q-pb-none">
-                <div class="text-h6 text-bold">Criar Nova Meta</div>
-                <q-space />
-                <q-btn icon="close" flat round dense v-close-popup />
+        <q-card class="fm-modal meta-form-modal">
+            <q-card-section class="fm-modal__header">
+                <div class="col">
+                    <div class="text-h6 text-bold fm-modal__title">Criar nova meta</div>
+                    <div class="text-caption fm-modal__subtitle q-mt-xs">
+                        Defina o objetivo, o valor alvo e a data desejada.
+                    </div>
+                </div>
+                <q-btn icon="close" flat round dense aria-label="Fechar" v-close-popup />
             </q-card-section>
 
-            <q-card-section class="modal-criar-meta-body">
-                <q-form @submit.prevent="submeter" class="form-criar-meta">
+            <q-separator class="fm-modal__separator" />
+
+            <q-form @submit.prevent="submeter" class="fm-modal__form">
+                <q-card-section class="fm-modal__body">
                     <!-- Nome da Meta -->
                     <div>
-                        <label class="campo-label text-subtitle2 text-bold q-mb-xs">Nome da Meta</label>
-                        <q-input v-model="form.nome" outlined rounded dense placeholder='Ex: "Viagem para Europa"'
+                        <label class="fm-modal__label">Nome da meta</label>
+                        <q-input v-model="form.nome" outlined rounded dense placeholder='Ex.: "Viagem para Europa"'
                             :rules="[val => !!val || 'Nome é obrigatório']" hide-bottom-space />
                     </div>
 
                     <!-- Valor Alvo -->
                     <div>
-                        <label class="campo-label text-subtitle2 text-bold q-mb-xs">Valor Alvo (R$)</label>
+                        <label class="fm-modal__label">Valor alvo (R$)</label>
                         <MoneyInputBR v-model="form.valorAlvo" label="" placeholder="10.000,00"
                             :rules="[val => val > 0 || 'Valor deve ser positivo']" hide-bottom-space />
                     </div>
 
                     <!-- Data Limite -->
                     <div>
-                        <label class="campo-label text-subtitle2 text-bold q-mb-xs">Data Limite</label>
+                        <label class="fm-modal__label">Data limite</label>
                         <ModernDateInput v-model="form.dataLimite" dialogTitle="Data Limite"
                             :rules="[(val: any) => !!val || 'Data é obrigatória']" hide-bottom-space />
                     </div>
 
                     <!-- Categoria (seleção visual com ícones) -->
                     <div>
-                        <label class="campo-label text-subtitle2 text-bold q-mb-sm">Categoria</label>
+                        <label class="fm-modal__label">Categoria</label>
                         <div class="categoria-grid">
                             <div v-for="(config, key) in CATEGORIA_META_CONFIG" :key="key" class="categoria-item"
                                 :class="{ 'categoria-item--selecionada': form.categoria === Number(key) }"
@@ -42,12 +48,15 @@
                             </div>
                         </div>
                     </div>
+                </q-card-section>
 
-                    <!-- Botão Criar -->
-                    <q-btn type="submit" label="Criar Meta 🎯" color="primary" rounded unelevated class="full-width"
-                        size="md" />
-                </q-form>
-            </q-card-section>
+                <q-separator class="fm-modal__separator" />
+
+                <q-card-actions class="fm-modal__footer">
+                    <q-btn flat no-caps label="Cancelar" color="grey-7" v-close-popup />
+                    <q-btn type="submit" no-caps label="Criar meta" color="primary" rounded unelevated />
+                </q-card-actions>
+            </q-form>
         </q-card>
     </q-dialog>
 </template>
@@ -98,27 +107,8 @@ function submeter() {
 </script>
 
 <style lang="scss" scoped>
-.modal-criar-meta-card {
-    width: min(420px, calc(100vw - 24px));
-    max-width: calc(100vw - 24px);
-    max-height: calc(100dvh - 32px);
-    display: flex;
-    flex-direction: column;
-    border-radius: 16px;
-}
-
-.modal-criar-meta-body {
-    overflow-y: auto;
-}
-
-.form-criar-meta {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.campo-label {
-    display: block;
+.meta-form-modal {
+    --fm-modal-width: 480px;
 }
 
 .categoria-grid {
