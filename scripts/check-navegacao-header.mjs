@@ -113,7 +113,7 @@ const dashboard = await read('src/pages/Dashbord/dashbord-Gerenciamento-Mensal.v
 esperar(!/q-breadcrumbs/.test(mensal), 'criterio 1: Mes a Mes nao deve ter q-breadcrumbs');
 esperar(!/q-breadcrumbs/.test(dashboard), 'criterio 1: Dashboard nao deve ter q-breadcrumbs');
 esperar(/<div class="q-px-md q-pt-lg">/.test(mensal), 'criterio 1: Mes a Mes preserva espaco superior para os cards (gutter negativo)');
-esperar(/cards-resumo\s*>\s*\.cost-card\s*\{[^}]*width/.test(mensal), 'cards de valores de Mes a Mes devem ter largura uniforme');
+esperar(/cards-resumo\s*\{[^}]*display:\s*grid[^}]*padding:\s*0 8px/.test(mensal) && /cards-resumo\s*>\s*\.cost-card\s*\{[^}]*width:\s*100%/.test(mensal), 'cards de valores de Mes a Mes devem usar grid uniforme alinhada a tabela');
 esperar(/BannerModoCompartilhado/.test(mensal), 'criterio 1: Mes a Mes mantem BannerModoCompartilhado');
 esperar(/BannerModoCompartilhado/.test(dashboard), 'criterio 1: Dashboard mantem BannerModoCompartilhado');
 esperar(/NavegacaoLayoutHelper/.test(layout), 'Layout deve usar NavegacaoLayoutHelper.');
