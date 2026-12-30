@@ -154,6 +154,7 @@ esperar(/<ModoCompartilhadoDock/.test(layout) && /conteudo-com-dock/.test(layout
 esperar(/obterInfoModoCompartilhado/.test(dock) && /desativarContexto/.test(dock) && /role="status"/.test(dock), 'AD-004: dock usa helper puro, permite voltar para Meus Dados e tem role status');
 esperar(/BannerModoCompartilhado/.test(categoriaConfig), 'AD-004: modal CategoriaConfig (fora do router-view) mantem aviso proprio');
 esperar(/:show-action="compartilhamentoStore\.podeEditar"/.test(metas), 'AD-004: Metas Financeiras respeita podeEditar no botao Nova Meta');
+esperar(/filtroExibido/.test(metas) && /alturaMinimaTravada/.test(metas) && /carregandoInicial/.test(metas) && /recarregando/.test(metas), 'Metas Financeiras mantem cards montados com overlay e altura travada na troca de filtro');
 esperar(/:show-action="compartilhamentoStore\.podeEditar"/.test(compras), 'AD-004: Compras Planejadas respeita podeEditar no botao Nova Compra');
 esperar(/emModoCompartilhado/.test(custosFixos) && /router\.replace\('\/'\)/.test(custosFixos), 'BR-008: Custos Fixos redireciona para / em modo compartilhado');
 esperar(/NavegacaoLayoutHelper/.test(layout), 'Layout deve usar NavegacaoLayoutHelper.');

@@ -11,7 +11,12 @@
         />
 
         <!-- ===== PAINEL DE RESUMO (3 Cards) ===== -->
-        <PainelResumoMetas :resumo="resumo" :loading="loading" :filtro-status="filtroStatus" />
+        <PainelResumoMetas
+            :resumo="resumo"
+            :loading="carregandoInicial"
+            :recarregando="recarregando"
+            :filtro-status="filtroExibido"
+        />
 
         <!-- ===== FILTRO DE STATUS (Ativas / Arquivadas / Todas) ===== -->
         <div class="row justify-center q-mt-lg">
@@ -63,9 +68,14 @@
         </div>
 
         <!-- ===== LISTAGEM DE METAS ===== -->
-        <div class="metas-grid q-mt-lg" v-if="metas.length > 0 || loading">
-            <template v-if="loading">
-                <!-- Skeleton Loaders -->
+        <div
+            ref="listagemRef"
+            class="metas-list-container q-mt-lg"
+            :class="{ 'metas-list-container--recarregando': recarregando }"
+            :style="alturaMinimaTravada ? { minHeight: `${alturaMinimaTravada}px` } : undefined"
+        >
+            <!-- Skeleton Loaders apenas na carga inicial -->
+            <div v-if="carregandoInicial" class="metas-grid">
                 <q-card v-for="i in 3" :key="'skeleton-' + i" flat bordered class="q-pa-md skeleton-card">
                     <q-skeleton type="QAvatar" size="42px" class="q-mb-md" />
                     <q-skeleton type="text" width="60%" class="q-mb-sm" />
@@ -73,20 +83,25 @@
                     <q-skeleton type="QSlider" class="q-mb-md" />
                     <q-skeleton type="QBtn" width="100%" />
                 </q-card>
-            </template>
+            </div>
 
-            <template v-else>
+            <!-- Lista permanece montada durante troca de filtro (sem layout shift) -->
+            <div v-else-if="metas.length > 0" class="metas-grid">
                 <MetaCard v-for="meta in metas" :key="meta.id" :meta="meta" @contribuir="abrirModalContribuir(meta)"
                     @detalhes="abrirModalDetalhes(meta)" @excluir="excluirMeta(meta.id)"
                     @arquivar="arquivarMeta(meta)" @desarquivar="desarquivarMeta(meta)" />
-            </template>
-        </div>
+            </div>
 
-        <!-- Empty state -->
-        <div v-if="!loading && metas.length === 0" class="metas-empty text-center q-pa-xl">
-            <q-icon name="flag" size="80px" color="grey-4" />
-            <p class="text-h6 text-grey-6 q-mt-md">{{ emptyStateTitulo }}</p>
-            <p class="text-body2 text-grey-5">{{ emptyStateSubtitulo }}</p>
+            <!-- Empty state -->
+            <div v-else class="metas-empty text-center q-pa-xl">
+                <q-icon name="flag" size="80px" color="grey-4" />
+                <p class="text-h6 text-grey-6 q-mt-md">{{ emptyStateTitulo }}</p>
+                <p class="text-body2 text-grey-5">{{ emptyStateSubtitulo }}</p>
+            </div>
+
+            <q-inner-loading :showing="recarregando" class="metas-loading-overlay">
+                <q-spinner color="primary" size="32px" />
+            </q-inner-loading>
         </div>
 
         <!-- ===== MODAIS ===== -->
@@ -137,9 +152,15 @@ const resumo = ref<ResumoMetasDTO>({
     metasConcluidas: 0, totalDeMetasAtivas: 0,
 });
 const loading = ref(false);
+const cargaInicialConcluida = ref(false);
+const carregandoInicial = computed(() => loading.value && !cargaInicialConcluida.value);
+const recarregando = computed(() => loading.value && cargaInicialConcluida.value);
+const listagemRef = ref<HTMLElement | null>(null);
+const alturaMinimaTravada = ref<number | null>(null);
 
-/** Filtro de arquivamento; estado inicial "Ativas" (fluxo principal). */
+/** Filtro selecionado no controle vs. filtro efetivamente exibido nos cards. */
 const filtroStatus = ref<FiltroStatus>('ativas');
+const filtroExibido = ref<FiltroStatus>('ativas');
 /** Contagens por filtro carregadas sob demanda (badge dos demais estados). */
 const contagens = ref<Record<FiltroStatus, number | null>>({
     ativas: null,
@@ -155,8 +176,8 @@ const metaSelecionada = ref<MetaFinanceiraResult | null>(null);
 const contribuicaoSelecionada = ref<ContribuicaoResult | null>(null);
 
 const emptyStateTitulo = computed(() => {
-    if (filtroStatus.value === 'arquivadas') return 'Nenhuma meta arquivada';
-    if (filtroStatus.value === 'todas') return 'Nenhuma meta encontrada';
+    if (filtroExibido.value === 'arquivadas') return 'Nenhuma meta arquivada';
+    if (filtroExibido.value === 'todas') return 'Nenhuma meta encontrada';
     // No filtro "Ativas": se existem metas arquivadas, o usuário não está sem metas,
     // apenas não há metas no fluxo ativo.
     if ((contagens.value.arquivadas ?? 0) > 0) return 'Nenhuma meta ativa';
@@ -164,8 +185,8 @@ const emptyStateTitulo = computed(() => {
 });
 
 const emptyStateSubtitulo = computed(() => {
-    if (filtroStatus.value === 'arquivadas') return 'Metas arquivadas aparecerão aqui para consulta.';
-    if (filtroStatus.value === 'todas') return 'Clique em "Nova Meta" para começar a planejar seus objetivos!';
+    if (filtroExibido.value === 'arquivadas') return 'Metas arquivadas aparecerão aqui para consulta.';
+    if (filtroExibido.value === 'todas') return 'Clique em "Nova Meta" para começar a planejar seus objetivos!';
     // Filtro "Ativas" vazio com metas arquivadas: orienta o usuário para o filtro Arquivadas.
     if ((contagens.value.arquivadas ?? 0) > 0)
         return 'Existem metas arquivadas. Consulte o filtro "Arquivadas" para vê-las.';
@@ -193,6 +214,9 @@ let geracaoBusca = 0;
 
 async function carregarDados() {
     const geracao = ++geracaoBusca;
+    if (cargaInicialConcluida.value && listagemRef.value) {
+        alturaMinimaTravada.value = listagemRef.value.offsetHeight;
+    }
     loading.value = true;
     const filtro = filtroStatus.value;
     try {
@@ -206,12 +230,17 @@ async function carregarDados() {
         resumo.value = resumoRes || {
             totalMetas: 0, totalInvestido: 0, percentualGeral: 0, metasConcluidas: 0, totalDeMetasAtivas: 0,
         };
+        filtroExibido.value = filtro;
         contagens.value[filtro] = metas.value.length;
         await carregarContagensFaltantes(geracao);
     } catch (err) {
         console.error(err);
     } finally {
-        if (geracao === geracaoBusca) loading.value = false;
+        if (geracao === geracaoBusca) {
+            cargaInicialConcluida.value = true;
+            loading.value = false;
+            alturaMinimaTravada.value = null;
+        }
     }
 }
 
@@ -424,18 +453,40 @@ function desarquivarMeta(meta: MetaFinanceiraResult) {
 
 
 
+.metas-list-container {
+    position: relative;
+    min-height: 240px;
+}
+
 .metas-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
     gap: 20px;
+    transition: opacity 0.18s ease;
 }
 
 .metas-empty {
-    margin-top: 80px;
+    min-height: 240px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 0.18s ease;
+}
+
+.metas-list-container--recarregando .metas-grid,
+.metas-list-container--recarregando .metas-empty {
+    opacity: 0.55;
+}
+
+.metas-loading-overlay {
+    border-radius: 16px;
+    background: transparent;
 }
 
 .skeleton-card {
     border-radius: 16px;
+    min-height: 240px;
 }
 
 .status-toggle-premium {
