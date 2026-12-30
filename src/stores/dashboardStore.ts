@@ -16,6 +16,15 @@ export const useDashboardStore = defineStore('dashboard', () => {
     // Trigger a "refresh" or just let components watch these values
   }
 
+  function reset() {
+    const agora = new Date();
+    mesInicial.value = agora.getMonth() + 1;
+    anoInicial.value = agora.getFullYear();
+    mesFinal.value = agora.getMonth() + 1;
+    anoFinal.value = agora.getFullYear();
+    isLoading.value = false;
+  }
+
   const dataInicial = computed(() => `${anoInicial.value}-${String(mesInicial.value).padStart(2, '0')}`);
   const dataFinal = computed(() => `${anoFinal.value}-${String(mesFinal.value).padStart(2, '0')}`);
 
@@ -28,5 +37,6 @@ export const useDashboardStore = defineStore('dashboard', () => {
     dataFinal,
     isLoading,
     setFiltros,
+    reset,
   };
 });

@@ -328,9 +328,8 @@ async function salvarCategoria() {
 
 function excluirCategoria(categoria: CategoriaResult) {
   $q.dialog({
-    message: `Deseja realmente excluir a categoria <b>${categoria.nome}</b> ?`,
+    message: `Deseja realmente excluir a categoria "${categoria.nome}"?`,
     cancel: true,
-    html: true,
     persistent: false,
   }).onOk(() => {
     categoriaService.excluir(categoria.id).then(() => {

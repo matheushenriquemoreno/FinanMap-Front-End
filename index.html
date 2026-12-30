@@ -81,32 +81,6 @@
 
     <!-- quasar:entry-point -->
 
-    <script>
-      // Remove the initial loader once the Vue app is mounted
-      (function() {
-        var observer = new MutationObserver(function(mutations) {
-          // Look for Vue's root element being populated
-          var appEl = document.getElementById('q-app') || document.querySelector('[data-v-app]');
-          if (appEl && appEl.children.length > 0) {
-            var loader = document.getElementById('app-initial-loader');
-            if (loader) {
-              loader.classList.add('fade-out');
-              setTimeout(function() { loader.remove(); }, 500);
-            }
-            observer.disconnect();
-          }
-        });
-        observer.observe(document.body, { childList: true, subtree: true });
-
-        // Fallback: remove after 8 seconds regardless
-        setTimeout(function() {
-          var loader = document.getElementById('app-initial-loader');
-          if (loader) {
-            loader.classList.add('fade-out');
-            setTimeout(function() { loader.remove(); }, 500);
-          }
-        }, 8000);
-      })();
-    </script>
+    <script src="/init-loader.js" defer></script>
   </body>
 </html>

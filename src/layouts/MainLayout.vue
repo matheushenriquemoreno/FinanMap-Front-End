@@ -185,12 +185,15 @@ import {
   recolherDrawerAposNavegacao,
 } from 'src/helpers/NavegacaoLayoutHelper.mjs';
 import { useEmailStore } from 'src/stores/UserEmail-Store';
+import { useUsuarioPreferenciasStore } from 'src/stores/usuario-preferencias-store';
 import UsuarioService from 'src/services/UsuarioService';
+import { sessionManager } from 'src/services/SessionManager';
 import UserAvatar from 'src/components/UserAvatar.vue';
 
 const themeStore = useThemeStore();
 const compartilhamentoStore = useCompartilhamentoStore();
 const usuarioStore = useEmailStore();
+const usuarioPreferenciasStore = useUsuarioPreferenciasStore();
 
 const $q = useQuasar();
 const faixaViewport = computed(() => obterFaixaViewport($q.screen.width));
@@ -234,19 +237,13 @@ const abrirModalConfig = ref(false);
 const username = computed(() => usuarioStore.name?.split(' ', 2).join(' ') ?? '');
 
 function handleLogout() {
-  // Remove todos os dados de autenticação do localStorage
-  localStorage.removeItem('token');
-  localStorage.removeItem('refreshToken');
-  localStorage.removeItem('userName');
-  localStorage.removeItem('userEmail');
-  usuarioStore.clearUser();
-
-  // Redireciona para a página de login
-  router.push({ name: 'LoginPage' });
+  sessionManager.clearSession({ notifyBackend: true });
+  void router.push({ name: 'LoginPage' });
 }
 
 onMounted(async () => {
   themeStore.initTheme();
+  void usuarioPreferenciasStore.carregarPreferencias();
   try {
     const perfil = await UsuarioService.obterPerfil();
     usuarioStore.setUser(perfil);

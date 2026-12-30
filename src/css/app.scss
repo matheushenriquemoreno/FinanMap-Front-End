@@ -16,6 +16,26 @@
   --shadow-color: rgba(0, 0, 0, 0.1);
   --login-gradient-start: #001f3f;
   --login-gradient-end: #002f5f;
+  --despesa-paga-bg: rgba(22, 163, 74, 0.065);
+  --despesa-paga-bg-hover: rgba(22, 163, 74, 0.115);
+  --despesa-paga-accent: #16a34a;
+  --despesa-paga-valor: #15803d;
+  --despesa-paga-badge-bg: #dcfce7;
+  --despesa-paga-badge-bg-hover: #bbf7d0;
+  --despesa-paga-badge-text: #166534;
+  --despesa-paga-badge-border: #86efac;
+  --despesa-pendente-badge-bg: #fef3c7;
+  --despesa-pendente-badge-bg-hover: #fde68a;
+  --despesa-pendente-badge-text: #92400e;
+  --despesa-pendente-badge-border: #fcd34d;
+  --despesa-filha-bg: #f1f5f9;
+  --despesa-filha-bg-hover: #e2e8f0;
+  --despesa-filha-paga-bg: #e7f6ec;
+  --despesa-filha-paga-bg-hover: #d8f1e0;
+  --despesa-filtro-track-bg: rgba(15, 23, 42, 0.05);
+  --despesa-filtro-track-border: rgba(15, 23, 42, 0.08);
+  --despesa-filtro-ativo-bg: #ffffff;
+  --despesa-filtro-ativo-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 
 body.body--dark {
@@ -29,6 +49,26 @@ body.body--dark {
   --shadow-color: rgba(0, 0, 0, 0.5); // Sombras mais profundas
   --login-gradient-start: #0a1929;
   --login-gradient-end: #1a2332;
+  --despesa-paga-bg: rgba(34, 197, 94, 0.11);
+  --despesa-paga-bg-hover: rgba(34, 197, 94, 0.17);
+  --despesa-paga-accent: #22c55e;
+  --despesa-paga-valor: #86efac;
+  --despesa-paga-badge-bg: rgba(34, 197, 94, 0.2);
+  --despesa-paga-badge-bg-hover: rgba(34, 197, 94, 0.3);
+  --despesa-paga-badge-text: #86efac;
+  --despesa-paga-badge-border: rgba(74, 222, 128, 0.45);
+  --despesa-pendente-badge-bg: rgba(245, 158, 11, 0.18);
+  --despesa-pendente-badge-bg-hover: rgba(245, 158, 11, 0.28);
+  --despesa-pendente-badge-text: #fcd34d;
+  --despesa-pendente-badge-border: rgba(251, 191, 36, 0.42);
+  --despesa-filha-bg: #26292b;
+  --despesa-filha-bg-hover: #2e3235;
+  --despesa-filha-paga-bg: #1e3126;
+  --despesa-filha-paga-bg-hover: #243b2e;
+  --despesa-filtro-track-bg: rgba(255, 255, 255, 0.06);
+  --despesa-filtro-track-border: rgba(255, 255, 255, 0.1);
+  --despesa-filtro-ativo-bg: #2d3136;
+  --despesa-filtro-ativo-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 
 
   //--q-dark: #181a1b;
@@ -278,6 +318,64 @@ body.body--dark {
   .q-table tbody tr:hover {
     background-color: rgba(255, 255, 255, 0.03) !important;
   }
+
+  // Preserva contraste das linhas de despesa paga e filhas no hover do modo escuro
+  .q-table tbody tr.despesa-linha--paga {
+    background-color: var(--despesa-paga-bg) !important;
+  }
+
+  .q-table tbody tr.despesa-linha--paga:hover {
+    background-color: var(--despesa-paga-bg-hover) !important;
+  }
+
+  .q-table tbody tr.despesa-linha--filha {
+    background-color: var(--despesa-filha-bg) !important;
+  }
+
+  .q-table tbody tr.despesa-linha--filha:hover {
+    background-color: var(--despesa-filha-bg-hover) !important;
+  }
+
+  .q-table tbody tr.despesa-linha--filha.despesa-linha--paga {
+    background-color: var(--despesa-filha-paga-bg) !important;
+  }
+
+  .q-table tbody tr.despesa-linha--filha.despesa-linha--paga:hover {
+    background-color: var(--despesa-filha-paga-bg-hover) !important;
+  }
+}
+
+/* Estados visuais de despesa paga / filha na tabela (claro e escuro via variáveis) */
+.tabela-transacao tbody tr.despesa-linha {
+  transition: background-color 0.2s ease;
+}
+
+.tabela-transacao tbody tr.despesa-linha--paga {
+  background-color: var(--despesa-paga-bg);
+}
+
+.tabela-transacao tbody tr.despesa-linha--paga:hover {
+  background-color: var(--despesa-paga-bg-hover);
+}
+
+.tabela-transacao tbody tr.despesa-linha--paga > td:first-child {
+  box-shadow: inset 4px 0 0 var(--despesa-paga-accent);
+}
+
+.tabela-transacao tbody tr.despesa-linha--filha {
+  background-color: var(--despesa-filha-bg);
+}
+
+.tabela-transacao tbody tr.despesa-linha--filha:hover {
+  background-color: var(--despesa-filha-bg-hover);
+}
+
+.tabela-transacao tbody tr.despesa-linha--filha.despesa-linha--paga {
+  background-color: var(--despesa-filha-paga-bg);
+}
+
+.tabela-transacao tbody tr.despesa-linha--filha.despesa-linha--paga:hover {
+  background-color: var(--despesa-filha-paga-bg-hover);
 }
 
 .custo-card__tooltip {
