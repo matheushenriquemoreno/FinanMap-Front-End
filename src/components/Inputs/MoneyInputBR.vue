@@ -24,6 +24,7 @@ const props = withDefaults(
         hint?: string;
         placeholder?: string;
         lazyRules?: boolean | 'ondemand';
+        hideBottomSpace?: boolean;
     }>(),
     {
         label: '',
@@ -34,6 +35,7 @@ const props = withDefaults(
         autofocus: false,
         readonly: false,
         lazyRules: false,
+        hideBottomSpace: false,
     }
 );
 
@@ -143,5 +145,6 @@ const inputProps = computed(() => ({
     hint: props.hint,
     placeholder: props.placeholder,
     lazyRules: props.lazyRules,
+    hideBottomSpace: props.hideBottomSpace,
 }));
 </script>
