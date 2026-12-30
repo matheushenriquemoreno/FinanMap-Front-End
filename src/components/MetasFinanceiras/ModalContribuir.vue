@@ -1,6 +1,6 @@
 <template>
     <q-dialog :model-value="modelValue" @update:model-value="emit('update:modelValue', $event)">
-        <q-card style="width: 380px; border-radius: 16px;">
+        <q-card class="modal-contribuir-card">
             <q-card-section class="q-pb-none">
                 <div class="row items-center justify-between">
                     <div>
@@ -53,7 +53,7 @@
 
                     <div>
                         <ModernDateInput v-model="data" dialogTitle="Data da contribuição" label="Data da contribuição"
-                            :rules="[(val: any) => !!val || 'Data é obrigatória']" />
+                            :rules="[(val: any) => !!val || 'Data é obrigatória']" hide-bottom-space />
                     </div>
 
 
@@ -185,6 +185,14 @@ function submeter() {
 </script>
 
 <style scoped>
+.modal-contribuir-card {
+    width: min(380px, calc(100vw - 24px));
+    max-width: calc(100vw - 24px);
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
+    border-radius: 16px;
+}
+
 .form-contribuicao {
     display: flex;
     flex-direction: column;
