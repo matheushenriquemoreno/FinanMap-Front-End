@@ -116,6 +116,7 @@ esperar(/<div class="q-px-md q-pt-lg">/.test(mensal), 'criterio 1: Mes a Mes pre
 esperar(/cards-resumo\s*\{[^}]*display:\s*grid[^}]*padding:\s*0 8px/.test(mensal) && /cards-resumo\s*>\s*\.cost-card\s*\{[^}]*width:\s*100%/.test(mensal), 'cards de valores de Mes a Mes devem usar grid uniforme alinhada a tabela');
 esperar(/BannerModoCompartilhado/.test(mensal), 'criterio 1: Mes a Mes mantem BannerModoCompartilhado');
 esperar(/BannerModoCompartilhado/.test(dashboard), 'criterio 1: Dashboard mantem BannerModoCompartilhado');
+esperar(/<q-page padding>[\s\S]*?<BannerModoCompartilhado\s*\/>/.test(dashboard), 'criterio 1: Dashboard mantem BannerModoCompartilhado dentro de q-page padding (sem colar no header)');
 esperar(/NavegacaoLayoutHelper/.test(layout), 'Layout deve usar NavegacaoLayoutHelper.');
 esperar(!/Dashbord</.test(layout), 'criterio 5: layout nao deve exibir o rotulo Dashbord');
 esperar(/UserAvatar/.test(layout), 'criterio 9: layout mantem UserAvatar');

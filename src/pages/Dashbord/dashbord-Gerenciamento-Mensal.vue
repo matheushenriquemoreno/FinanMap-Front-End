@@ -1,10 +1,8 @@
 <template>
-  <div class="q-px-md">
-    <BannerModoCompartilhado />
-  </div>
-
   <q-page padding>
     <div class="content-limit">
+      <BannerModoCompartilhado />
+
       <!-- Filter Section -->
       <div class="dashboard-section dashboard-section--delay-0">
         <SectionFiltrarPeriodo />
