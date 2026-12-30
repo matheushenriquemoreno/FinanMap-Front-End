@@ -23,20 +23,20 @@ const ROTULOS_TIPO = {
 
 const COR_DESTAQUE_POR_TIPO = {
   light: {
-    Rendimento: '#16a34a',
-    Despesa: '#dc2626',
-    Investimento: '#0284c7',
+    Rendimento: '#21ba45',
+    Despesa: '#c10015',
+    Investimento: '#31ccec',
   },
   dark: {
-    Rendimento: '#22c55e',
-    Despesa: '#ef4444',
-    Investimento: '#38bdf8',
+    Rendimento: '#21ba45',
+    Despesa: '#e53935',
+    Investimento: '#31ccec',
   },
 };
 
 const ESCALA_NEUTRA = {
-  light: ['#64748b', '#94a3b8', '#b8c2d0', '#d5dce6', '#e2e8f0'],
-  dark: ['#94a3b8', '#738096', '#566275', '#404a5c', '#323a49'],
+  light: ['#5a5a5a', '#7a7a7a', '#9c9c9c', '#bebebe', '#d6d6d6'],
+  dark: ['#a8a8a8', '#868686', '#696969', '#4f4f4f', '#3b3b3b'],
 };
 
 /**
@@ -128,7 +128,7 @@ export function prepararCategoriasDashboard(itens, opcoes = {}) {
  */
 export function obterPaletaCategorias(tipo, isDark, quantidade) {
   const modo = isDark ? 'dark' : 'light';
-  const corLider = COR_DESTAQUE_POR_TIPO[modo][tipo] ?? (isDark ? '#4f7cff' : '#2563eb');
+  const corLider = COR_DESTAQUE_POR_TIPO[modo][tipo] ?? (isDark ? '#7c8aff' : '#1d169c');
   const neutros = ESCALA_NEUTRA[modo];
   const cores = [];
 

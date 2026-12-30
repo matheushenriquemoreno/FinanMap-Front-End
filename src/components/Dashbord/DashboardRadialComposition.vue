@@ -155,14 +155,14 @@ const modosOpcoes: Array<{ label: string; value: ModoResumoDashboard }> = [
 
 const CORES_SERIES = {
   light: {
-    rendimento: '#16a34a',
-    despesa: '#dc2626',
-    investimento: '#0284c7',
+    rendimento: '#21ba45',
+    despesa: '#c10015',
+    investimento: '#31ccec',
   },
   dark: {
-    rendimento: '#22c55e',
-    despesa: '#ef4444',
-    investimento: '#38bdf8',
+    rendimento: '#21ba45',
+    despesa: '#e53935',
+    investimento: '#31ccec',
   },
 } as const;
 
@@ -203,7 +203,7 @@ const itensExibicao = computed(() => {
   const paleta = $q.dark.isActive ? CORES_SERIES.dark : CORES_SERIES.light;
   return resumoCalculado.value.itens.map((item) => ({
     ...item,
-    cor: paleta[item.id as keyof typeof paleta] ?? '#64748b',
+    cor: paleta[item.id as keyof typeof paleta] ?? '#7a7a7a',
   }));
 });
 
@@ -275,11 +275,11 @@ watch(
 }
 
 .resumo-card--light {
-  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.07) !important;
 }
 
 .resumo-card--dark {
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4) !important;
 }
 
 .resumo-card__header {
@@ -324,8 +324,8 @@ watch(
 }
 
 .segmented-control--light {
-  background-color: #f1f5f9;
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  background-color: var(--despesa-filtro-track-bg);
+  border: 1px solid var(--despesa-filtro-track-border);
 }
 
 .segmented-control--dark {
@@ -358,15 +358,15 @@ watch(
 }
 
 .segmented-control--light .segmented-control__item--active {
-  background-color: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  background-color: rgba(63, 81, 181, 0.1);
+  color: var(--q-primary);
+  box-shadow: inset 0 0 0 1px rgba(63, 81, 181, 0.28);
 }
 
 .segmented-control--dark .segmented-control__item--active {
-  background-color: #2c3138;
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  background-color: rgba(120, 136, 255, 0.16);
+  color: #aeb9ff;
+  box-shadow: inset 0 0 0 1px rgba(151, 163, 255, 0.36);
 }
 
 .resumo-card__body {
@@ -498,7 +498,7 @@ watch(
 }
 
 .resumo-row__track--light {
-  background-color: #f1f5f9;
+  background-color: rgba(0, 0, 0, 0.06);
 }
 
 .resumo-row__track--dark {

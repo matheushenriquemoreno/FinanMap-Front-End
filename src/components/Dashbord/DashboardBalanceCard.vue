@@ -339,11 +339,11 @@ watch(
 }
 
 .balance-card--light {
-  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.07) !important;
 }
 
 .balance-card--dark {
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4) !important;
 }
 
 .balance-card__header {
@@ -418,11 +418,11 @@ watch(
 }
 
 .balance-icon-wrapper--positive {
-  background: rgba(22, 163, 74, 0.12);
+  background: rgba(33, 186, 69, 0.12);
 }
 
 .balance-icon-wrapper--negative {
-  background: rgba(220, 38, 38, 0.12);
+  background: rgba(193, 0, 21, 0.12);
 }
 
 /* Controle segmentado estilo pill */
@@ -437,8 +437,8 @@ watch(
 }
 
 .segmented-control--light {
-  background-color: #f1f5f9;
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  background-color: var(--despesa-filtro-track-bg);
+  border: 1px solid var(--despesa-filtro-track-border);
 }
 
 .segmented-control--dark {
@@ -471,15 +471,15 @@ watch(
 }
 
 .segmented-control--light .segmented-control__item--active {
-  background-color: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  background-color: rgba(63, 81, 181, 0.1);
+  color: var(--q-primary);
+  box-shadow: inset 0 0 0 1px rgba(63, 81, 181, 0.28);
 }
 
 .segmented-control--dark .segmented-control__item--active {
-  background-color: #2c3138;
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  background-color: rgba(120, 136, 255, 0.16);
+  color: #aeb9ff;
+  box-shadow: inset 0 0 0 1px rgba(151, 163, 255, 0.36);
 }
 
 .balance-card__body {
@@ -588,7 +588,7 @@ watch(
 }
 
 .balance-track--light {
-  background-color: #f1f5f9;
+  background-color: rgba(0, 0, 0, 0.06);
 }
 
 .balance-track--dark {
@@ -606,19 +606,19 @@ watch(
 }
 
 .balance-fill--positive {
-  background-color: #16a34a;
+  background-color: #21ba45;
 }
 
 .balance-fill--negative {
-  background-color: #dc2626;
+  background-color: #c10015;
 }
 
 .balance-card--dark .balance-fill--positive {
-  background-color: #22c55e;
+  background-color: #21ba45;
 }
 
 .balance-card--dark .balance-fill--negative {
-  background-color: #ef4444;
+  background-color: #e53935;
 }
 
 .balance-card__footer {

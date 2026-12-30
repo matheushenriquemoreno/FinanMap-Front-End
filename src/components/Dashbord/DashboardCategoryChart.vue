@@ -298,7 +298,7 @@ const paleta = computed(() =>
 const itensComCor = computed(() =>
   resumo.value.exibidas.map((item, indice) => ({
     ...item,
-    cor: paleta.value[indice] ?? '#64748b',
+    cor: paleta.value[indice] ?? '#7a7a7a',
   })),
 );
 
@@ -314,12 +314,12 @@ const aneisComCor = computed(() => {
 
   return aneis.map((anel, indice) => ({
     ...anel,
-    cor: paleta.value[indice] ?? '#64748b',
+    cor: paleta.value[indice] ?? '#7a7a7a',
   }));
 });
 
 const corTrilho = computed(() =>
-  $q.dark.isActive ? 'rgba(255, 255, 255, 0.09)' : 'rgba(15, 23, 42, 0.08)',
+  $q.dark.isActive ? 'rgba(255, 255, 255, 0.08)' : 'rgba(0, 0, 0, 0.07)',
 );
 
 const itemAtivoId = computed(() => itemHoverId.value ?? itemFixadoId.value);
@@ -440,11 +440,11 @@ watch(
 }
 
 .category-radial-card--light {
-  box-shadow: 0 2px 14px rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.07) !important;
 }
 
 .category-radial-card--dark {
-  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35) !important;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.4) !important;
 }
 
 .category-radial-card__header {
@@ -489,8 +489,8 @@ watch(
 }
 
 .segmented-control--light {
-  background-color: #f1f5f9;
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  background-color: var(--despesa-filtro-track-bg);
+  border: 1px solid var(--despesa-filtro-track-border);
 }
 
 .segmented-control--dark {
@@ -523,15 +523,15 @@ watch(
 }
 
 .segmented-control--light .segmented-control__item--active {
-  background-color: #ffffff;
-  color: #0f172a;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  background-color: rgba(63, 81, 181, 0.1);
+  color: var(--q-primary);
+  box-shadow: inset 0 0 0 1px rgba(63, 81, 181, 0.28);
 }
 
 .segmented-control--dark .segmented-control__item--active {
-  background-color: #2c3138;
-  color: #ffffff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  background-color: rgba(120, 136, 255, 0.16);
+  color: #aeb9ff;
+  box-shadow: inset 0 0 0 1px rgba(151, 163, 255, 0.36);
 }
 
 .category-radial-card__body {
@@ -692,8 +692,8 @@ watch(
 
 .category-radial-card--light .radial-legend__row:hover,
 .category-radial-card--light .radial-legend__row--active {
-  background-color: #f8fafc;
-  border-color: rgba(15, 23, 42, 0.06);
+  background-color: rgba(0, 0, 0, 0.035);
+  border-color: rgba(0, 0, 0, 0.06);
 }
 
 .category-radial-card--dark .radial-legend__row:hover,
