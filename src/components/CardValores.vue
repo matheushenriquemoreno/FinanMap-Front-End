@@ -1,192 +1,153 @@
 <template>
-  <div class="cost-card">
-    <div class="icon-container">
-      <q-avatar class="icon" :text-color="iconColor" :icon="icon" />
-    </div>
-    <div class="text-container">
-      <span class="amount">
+  <article class="cost-card">
+    <header class="cost-card__header">
+      <span class="cost-card__label">{{ label }}</span>
+      <q-icon class="cost-card__icon" :name="icon" :color="iconColor" size="18px" />
+    </header>
+    <div class="cost-card__body">
+      <span class="cost-card__amount" :class="classeValor">
         <ValorPadraoBR :valor="valor" />
       </span>
-      <span class="label text-subtitle2">{{ label }}</span>
+      <span v-if="subtitulo" class="cost-card__subtitle">{{ subtitulo }}</span>
     </div>
-    <span class="close-btn">
-      <q-avatar :text-color="iconColor" :icon="icon" size="md" />
-    </span>
-  </div>
+  </article>
 </template>
 
 <script setup lang="ts">
-import { defineProps } from 'vue';
+import { computed } from 'vue';
 import ValorPadraoBR from './ValorPadraoBR.vue';
 
-const props = defineProps({
-  // Valor a ser exibido formatado pelo componente ValorPadraoBR
-  valor: {
-    type: Number,
-    required: true,
+const props = withDefaults(
+  defineProps<{
+    valor: number;
+    label: string;
+    icon: string;
+    iconColor: string;
+    subtitulo?: string;
+    destaqueValor?: boolean;
+  }>(),
+  {
+    subtitulo: '',
+    destaqueValor: false,
   },
-  // Texto descritivo do card (ex: "Recebimentos", "Despesas", etc)
-  label: {
-    type: String,
-    required: true,
-  },
-  // Ícone principal do card
-  icon: {
-    type: String,
-    required: true,
-  },
-  // Cor do ícone
-  iconColor: {
-    type: String,
-    required: true,
-  },
+);
+
+const classeValor = computed(() => {
+  if (!props.destaqueValor) return '';
+  if (props.valor < 0) return 'cost-card__amount--negativo';
+  if (props.valor > 0) return 'cost-card__amount--positivo';
+  return '';
 });
 </script>
 
 <style scoped>
 .cost-card {
   display: flex;
-  align-items: center;
-  background-color: var(--bg-card);
-  border-radius: 12px;
-  padding: 12px 16px;
-  min-width: 140px; /* Ajuste conforme necessário */
-  box-shadow:
-    rgba(60, 64, 67, 0.3) 0px 1px 2px 0px,
-    rgba(60, 64, 67, 0.15) 0px 2px 6px 2px;
-  position: relative; /* Permite posicionamento absoluto do botão */
-  min-height: 60px; /* Garante espaço suficiente para o botão */
+  flex-direction: column;
+  background-color: var(--fm-surface-muted);
+  border: 1px solid var(--fm-border-subtle);
+  border-radius: 16px;
+  padding: 5px;
+  min-width: 0;
   transition:
-    transform 0.3s ease-in-out,
-    box-shadow 0.3s ease-in-out,
-    background-color 0.3s ease;
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    background-color 0.2s ease;
 }
 
-.icon-container {
-  margin-right: 12px;
+.cost-card:hover {
+  transform: translateY(-2px);
 }
 
-.icon {
-  width: 50px;
-  height: 50px;
-  background-color: rgba(0, 0, 0, 0.05);
-  transition: background-color 0.3s ease;
+.cost-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px 8px;
 }
 
-.close-btn {
-  display: none;
+.cost-card__label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.text-container {
+.cost-card__icon {
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.cost-card__body {
+  flex: 1;
   display: flex;
   flex-direction: column;
-}
-
-.amount {
-  font-size: 20px;
-  font-weight: bold;
-  color: var(--text-primary);
-  margin-bottom: 4px;
-  transition: color 0.3s ease;
-}
-
-.label {
-  display: inline-block;
-  max-width: 100%;
-  overflow-wrap: break-word;
-  word-wrap: break-word;
-  white-space: normal;
-  font-size: 14px;
-  color: var(--text-secondary);
-  transition: color 0.3s ease;
-}
-
-@media (min-width: 460px) {
-  .cost-card {
-    min-width: 200px;
-  }
-}
-
-/* Campo Media que vai separar os cards para que o mini icone apareça deixando assim a visualização dos cards mais bonita.
-E também que os cars fiquem menores possibilitando um melhor conforto de tela para o usuário mobile
-
---- Cuidado ao alterar!!!!!!
-*/
-
-@media (max-width: 460px) {
-  .icon-container {
-    display: none;
-  }
-
-  .cost-card {
-    padding: 8px 8px;
-  }
-
-  .close-btn {
-    display: block;
-    position: absolute;
-    bottom: 0%;
-    right: 0%;
-    font-weight: bold;
-    cursor: pointer;
-    padding: 3px;
-    border-radius: 50%;
-    transition: color 0.3s ease;
-  }
-
-  .label {
-    font-size: 15px;
-  }
-  .card:active {
-    transform: scale(1.05);
-    box-shadow: 0 5px 10px rgba(0, 0, 0, 0.15);
-  }
-}
-
-/* Animação quando o mouse passa perto */
-.cost-card:hover {
-  transform: translateY(-10px);
-  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.2);
-}
-
-.cost-card:before {
-  content: '';
-  position: absolute;
+  justify-content: space-between;
+  gap: 4px;
+  background-color: var(--fm-surface-elevated);
+  border: 1px solid var(--fm-border-inner);
   border-radius: 12px;
-  transition:
-    transform 0.4s ease-in-out,
-    opacity 0.4s ease-in-out;
-  opacity: 0;
-  transform: scale(0.8);
+  padding: 14px 16px;
+  box-shadow: var(--fm-shadow-xs);
+  min-height: 82px;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-/* Animação quando o mouse se aproxima */
-.cost-card:hover::before {
-  opacity: 1;
-  transform: scale(1);
-}
-
-/* ===== DARK MODE STYLES ===== */
-body.body--dark .cost-card {
-  background-color: var(--bg-card);
-  box-shadow:
-    rgba(0, 0, 0, 0.4) 0px 1px 2px 0px,
-    rgba(0, 0, 0, 0.3) 0px 2px 6px 2px;
-}
-
-body.body--dark .cost-card .amount {
+.cost-card__amount {
+  font-size: clamp(1.2rem, 1.8vw, 1.5rem);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
   color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  word-break: break-word;
 }
 
-body.body--dark .cost-card .label {
+.cost-card__amount--positivo {
+  color: var(--fm-positive);
+}
+
+.cost-card__amount--negativo {
+  color: var(--fm-negative);
+}
+
+.cost-card__subtitle {
+  font-size: 0.78rem;
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
 }
 
-body.body--dark .cost-card .icon {
-  background-color: var(--bg-icon);
-}
+@media (max-width: 599px) {
+  .cost-card {
+    padding: 4px;
+    border-radius: 14px;
+  }
 
-body.body--dark .cost-card:hover {
-  box-shadow: 0 10px 15px rgba(0, 0, 0, 0.5);
+  .cost-card__header {
+    padding: 5px 8px 6px;
+  }
+
+  .cost-card__label {
+    font-size: 0.75rem;
+  }
+
+  .cost-card__body {
+    padding: 10px 12px;
+    border-radius: 10px;
+    min-height: 68px;
+  }
+
+  .cost-card__amount {
+    font-size: 1.05rem;
+  }
+
+  .cost-card__subtitle {
+    font-size: 0.72rem;
+  }
 }
 </style>

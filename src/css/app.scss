@@ -39,6 +39,23 @@
   --page-padding: 24px;
   --page-padding-mobile: 12px;
   --page-max-width: 1400px;
+
+  /* Superfícies em camadas (FinanMap UI — Opção 1) */
+  --fm-surface-muted: #f2f4f7;
+  --fm-surface-elevated: #ffffff;
+  --fm-surface-hover: #f8f9fb;
+  --fm-border-subtle: #e2e6ed;
+  --fm-border-inner: rgba(226, 230, 237, 0.85);
+  --fm-shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.05);
+  --fm-positive: #0f766e;
+  --fm-positive-soft: #e6f5f2;
+  --fm-negative: #be123c;
+  --fm-negative-soft: #ffe4e6;
+  --fm-primary-soft: #e8e7fa;
+  --fm-primary-text: #140e70;
+  --fm-scrollbar-thumb: rgba(15, 23, 42, 0.18);
+  --fm-scrollbar-thumb-hover: rgba(15, 23, 42, 0.34);
+  --fm-scrollbar-track: transparent;
 }
 
 .page-content-shell {
@@ -198,6 +215,23 @@ body.body--dark {
   --despesa-filtro-ativo-bg: #2d3136;
   --despesa-filtro-ativo-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 
+  /* Superfícies em camadas (Dark mode) */
+  --fm-surface-muted: #16181c;
+  --fm-surface-elevated: #1e2024;
+  --fm-surface-hover: rgba(255, 255, 255, 0.035);
+  --fm-border-subtle: rgba(255, 255, 255, 0.09);
+  --fm-border-inner: rgba(255, 255, 255, 0.07);
+  --fm-shadow-xs: 0 1px 3px rgba(0, 0, 0, 0.35);
+  --fm-positive: #34d399;
+  --fm-positive-soft: rgba(16, 185, 129, 0.14);
+  --fm-negative: #fb7185;
+  --fm-negative-soft: rgba(244, 63, 94, 0.15);
+  --fm-primary-soft: rgba(76, 68, 231, 0.2);
+  --fm-primary-text: #c7c4ff;
+  --fm-scrollbar-thumb: rgba(255, 255, 255, 0.18);
+  --fm-scrollbar-thumb-hover: rgba(255, 255, 255, 0.32);
+  --fm-scrollbar-track: transparent;
+
 
   //--q-dark: #181a1b;
   --q-dark-page: #121313;
@@ -264,21 +298,65 @@ body {
 
 .tabela-transacao {
   width: 100%;
-  margin-top: 10px;
+  margin-top: 0;
   min-width: 0;
-  border-radius: 15px;
-  background-color: var(--bg-card);
-  box-shadow:
-    rgba(50, 50, 93, 0.25) 0px 6px 12px -2px,
-    rgba(0, 0, 0, 0.3) 0px 3px 7px -3px;
+  border-radius: 16px;
+  background-color: var(--fm-surface-elevated);
+  border: 1px solid var(--fm-border-subtle);
+  box-shadow: var(--fm-shadow-xs);
   max-height: 600px;
-  transition: background-color 0.3s ease, box-shadow 0.3s ease;
+  overflow: hidden;
+  transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+
+  .q-table__middle {
+    overflow: auto;
+
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+
+    &::-webkit-scrollbar-track {
+      background: var(--fm-scrollbar-track);
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--fm-scrollbar-thumb);
+      border-radius: 999px;
+
+      &:hover {
+        background-color: var(--fm-scrollbar-thumb-hover);
+      }
+    }
+
+    &::-webkit-scrollbar-button {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+
+    &::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    @supports not selector(::-webkit-scrollbar) {
+      scrollbar-width: thin;
+      scrollbar-color: var(--fm-scrollbar-thumb) var(--fm-scrollbar-track);
+    }
+  }
+
+  table.q-table {
+    width: 100%;
+    table-layout: auto;
+  }
 
   .q-table__top {
+    padding: 14px 18px;
     gap: 12px;
     justify-content: space-between;
     align-items: center;
     flex-wrap: nowrap;
+    border-bottom: 1px solid var(--fm-border-subtle);
   }
 
   .q-table__separator {
@@ -290,9 +368,60 @@ body {
     min-width: 0;
   }
 
+  th.q-table--col-auto-width,
+  td.q-table--col-auto-width {
+    width: 44px;
+    min-width: 44px;
+    max-width: 44px;
+    padding-left: 14px !important;
+    padding-right: 6px !important;
+    text-align: center;
+  }
+
+  thead tr th {
+    background-color: var(--fm-surface-muted);
+    color: var(--text-secondary) !important;
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    height: 42px;
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--fm-border-subtle);
+  }
+
+  tbody tr {
+    transition: background-color 0.14s ease;
+
+    &:hover {
+      background-color: var(--fm-surface-hover);
+    }
+
+    &:hover .fm-valor-celula__edit-icon {
+      opacity: 0.75;
+    }
+  }
+
+  tbody td {
+    min-height: 52px;
+    padding: 10px 14px;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+    border-color: var(--fm-border-subtle);
+    vertical-align: middle;
+  }
+
+  .q-table__bottom {
+    background-color: var(--fm-surface-muted);
+    border-top: 1px solid var(--fm-border-subtle);
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    min-height: 46px;
+    padding: 6px 16px;
+  }
+
   .tabela-transacao__busca {
     width: 100%;
-    max-width: 240px;
+    max-width: 290px;
   }
 
   .tabela-transacao__acoes {
@@ -302,15 +431,165 @@ body {
     flex-shrink: 0;
   }
 
-  @media (max-width: 340px) {
+  @media (max-width: 760px) {
+    thead tr th,
+    tbody td {
+      padding-left: 10px;
+      padding-right: 10px;
+    }
+
+    th.q-table--col-auto-width,
+    td.q-table--col-auto-width {
+      width: 38px;
+      min-width: 38px;
+      max-width: 38px;
+      padding-left: 10px !important;
+      padding-right: 4px !important;
+    }
+  }
+
+  @media (max-width: 599px) {
     .q-table__top {
-      flex-wrap: wrap;
+      padding: 12px 14px;
     }
 
     .tabela-transacao__busca {
       max-width: none;
     }
+
+    thead tr th,
+    tbody td {
+      padding: 9px 8px;
+      font-size: 0.825rem;
+    }
+
+    .q-table__bottom {
+      padding: 6px 10px;
+    }
   }
+
+  @media (max-width: 340px) {
+    .q-table__top {
+      flex-wrap: wrap;
+    }
+  }
+}
+
+.fm-btn-primario {
+  border-radius: 10px;
+  font-weight: 600;
+  min-height: 38px;
+  padding: 0 14px;
+}
+
+.fm-categoria-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.fm-categoria-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--text-secondary);
+  opacity: 0.65;
+
+  &--rendimento {
+    background-color: var(--fm-positive);
+    opacity: 0.85;
+  }
+
+  &--despesa {
+    background-color: var(--text-secondary);
+    opacity: 0.55;
+  }
+
+  &--investimento {
+    background-color: var(--q-primary);
+    opacity: 0.8;
+  }
+}
+
+.fm-celula-descricao {
+  white-space: normal;
+  word-break: break-word;
+  overflow-wrap: break-word;
+}
+
+.fm-valor-celula {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.fm-valor-celula__edit-icon {
+  opacity: 0;
+  color: var(--text-secondary);
+  transition: opacity 0.14s ease;
+}
+
+@media (max-width: 599px) {
+  .fm-valor-celula__edit-icon {
+    display: none;
+  }
+}
+
+.fm-acoes-linha {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.fm-acao-btn {
+  color: var(--text-secondary);
+  transition: background-color 0.14s ease, color 0.14s ease;
+
+  &--editar:hover {
+    background-color: var(--fm-primary-soft);
+    color: var(--q-primary);
+  }
+
+  &--excluir:hover {
+    background-color: var(--fm-negative-soft);
+    color: var(--fm-negative);
+  }
+
+  &--marcar-paga:hover {
+    background-color: var(--fm-positive-soft);
+    color: var(--fm-positive);
+  }
+
+  &--desmarcar-paga:hover {
+    background-color: var(--fm-surface-muted);
+    color: var(--text-primary);
+  }
+}
+
+.fm-tabela-vazio {
+  width: 100%;
+  padding: 28px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
 }
 
 /* ===== Celulares ===== */
@@ -320,6 +599,7 @@ body {
     max-height: 100vh;
   }
 }
+
 /* ===== MONITORES GRANDES ===== */
 
 @media screen and (min-width: 2000px) {
@@ -442,7 +722,16 @@ body.body--dark {
 
   // Hover em linhas da tabela mais sutil
   .q-table tbody tr:hover {
-    background-color: rgba(255, 255, 255, 0.03) !important;
+    background-color: var(--fm-surface-hover) !important;
+  }
+
+  .tabela-transacao {
+    background-color: var(--fm-surface-elevated);
+    border-color: var(--fm-border-subtle);
+
+    thead tr th {
+      color: var(--text-secondary) !important;
+    }
   }
 
   // Preserva contraste das linhas de despesa paga e filhas no hover do modo escuro
