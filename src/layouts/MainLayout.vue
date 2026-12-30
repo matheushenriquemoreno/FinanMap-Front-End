@@ -158,11 +158,13 @@
       </div>
     </q-drawer>
 
-      <q-page-container
-        class="q-pa-xs"
-        :class="{ 'conteudo-com-dock': compartilhamentoStore.emModoCompartilhado }"
-      >
-        <router-view :key="compartilhamentoStore.contextoAtivo?.proprietarioId || 'meus-dados'" />
+      <q-page-container>
+        <div
+          class="page-content-shell"
+          :class="{ 'conteudo-com-dock': compartilhamentoStore.emModoCompartilhado }"
+        >
+          <router-view :key="compartilhamentoStore.contextoAtivo?.proprietarioId || 'meus-dados'" />
+        </div>
       </q-page-container>
 
       <ModoCompartilhadoDock :drawer-offset="drawerOffsetPx" />
@@ -336,10 +338,6 @@ defineOptions({
   inset: 60px 0 0 0;
   z-index: 999;
   background: rgba(0, 0, 0, 0.4);
-}
-
-.conteudo-com-dock {
-  padding-bottom: 84px;
 }
 
 .contexto-selector-header {

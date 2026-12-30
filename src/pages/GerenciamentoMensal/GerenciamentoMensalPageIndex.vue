@@ -103,15 +103,14 @@ function getDataAtualFormatada() {
   margin-bottom: 5px;
 }
 
-/* Grid alinhada exatamente com as margens laterais da tabela (q-pa-sm = 8px) */
+/* Grid alinhada exatamente com .page-content-shell e a tabela (sem padding proprio) */
 .cards-resumo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   width: 100%;
-  max-width: 1216px;
-  margin: 0 auto 8px;
-  padding: 24px 8px 0;
+  margin: 0 0 8px;
+  padding: 0;
 }
 
 .cards-resumo > .cost-card {

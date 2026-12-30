@@ -1,5 +1,5 @@
 <template>
-    <q-page class="metas-page q-pa-lg">
+    <q-page class="metas-page">
         <!-- ===== HEADER ===== -->
         <PageHeaderBanner
             icon="emoji_events"
@@ -419,8 +419,7 @@ function desarquivarMeta(meta: MetaFinanceiraResult) {
 
 <style lang="scss" scoped>
 .metas-page {
-    max-width: 1200px;
-    margin: 0 auto;
+    width: 100%;
 }
 
 
@@ -454,32 +453,32 @@ function desarquivarMeta(meta: MetaFinanceiraResult) {
         width: 100%;
 
         :deep(.q-btn-group) {
-            display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            display: flex;
+            flex-wrap: nowrap;
             width: 100%;
         }
 
         :deep(.q-btn) {
+            flex: 1 1 auto;
             min-width: 0;
-            width: 100%;
-            padding-left: 4px;
-            padding-right: 4px;
+            padding-left: 6px;
+            padding-right: 6px;
+            font-size: 11px !important;
         }
     }
 }
 
 .status-toggle-option {
+    flex-wrap: nowrap;
+    white-space: nowrap;
     min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
 
-    @media (max-width: 420px) {
+    @media (max-width: 480px) {
         padding-left: 2px;
         padding-right: 2px;
 
         .q-icon {
-            margin-right: 2px;
-            font-size: 16px !important;
+            display: none;
         }
     }
 }

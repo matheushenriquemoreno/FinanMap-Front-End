@@ -144,7 +144,10 @@ const dock = await read('src/components/Compartilhamento/ModoCompartilhadoDock.v
 // S1 - criterio 1 e AD-004 (dock unico no shell, sem banner duplicado por pagina)
 esperar(!/q-breadcrumbs/.test(mensal), 'criterio 1: Mes a Mes nao deve ter q-breadcrumbs');
 esperar(!/q-breadcrumbs/.test(dashboard), 'criterio 1: Dashboard nao deve ter q-breadcrumbs');
-esperar(/cards-resumo\s*\{[^}]*display:\s*grid[^}]*padding:\s*24px 8px 0/.test(mensal) && /cards-resumo\s*>\s*\.cost-card\s*\{[^}]*width:\s*100%/.test(mensal), 'cards de valores de Mes a Mes devem usar grid uniforme alinhada a tabela e com espaco superior');
+esperar(/cards-resumo\s*\{[^}]*display:\s*grid[^}]*padding:\s*0/.test(mensal) && /cards-resumo\s*>\s*\.cost-card\s*\{[^}]*width:\s*100%/.test(mensal), 'cards de valores de Mes a Mes devem usar grid uniforme sem padding proprio');
+esperar(/--page-padding:\s*24px/.test(appStyles) && /--page-padding-mobile:\s*12px/.test(appStyles) && /\.page-content-shell\s*\{/.test(appStyles), 'AD-005: tokens globais de espacamento das telas definidos em src/css/app.scss');
+esperar(/class="page-content-shell"/.test(layout) && !/q-pa-xs/.test(layout), 'AD-005: MainLayout centraliza o padding das telas via .page-content-shell');
+esperar(!/<q-page[^>]*\bpadding\b/.test(dashboard) && !/q-pa-lg/.test(metas) && !/q-pa-lg/.test(compras) && !/q-pa-lg/.test(custosFixos), 'AD-005: paginas autenticadas nao devem duplicar padding externo proprio');
 esperar(!/BannerModoCompartilhado/.test(mensal), 'AD-004: Mes a Mes nao duplica BannerModoCompartilhado (coberto pelo dock no shell)');
 esperar(!/BannerModoCompartilhado/.test(dashboard), 'AD-004: Dashboard nao duplica BannerModoCompartilhado (coberto pelo dock no shell)');
 esperar(/<ModoCompartilhadoDock/.test(layout) && /conteudo-com-dock/.test(layout), 'AD-004: MainLayout centraliza o ModoCompartilhadoDock e reserva padding-bottom');

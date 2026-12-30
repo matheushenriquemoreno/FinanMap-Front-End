@@ -1,6 +1,6 @@
 <template>
   <!--Tabela que mostra os rendimentos-->
-  <div class="row justify-center q-pa-sm q-mb-lg">
+  <div class="row justify-center q-mb-lg">
     <q-table
       title="Recebimentos"
       class="tabela-transacao"

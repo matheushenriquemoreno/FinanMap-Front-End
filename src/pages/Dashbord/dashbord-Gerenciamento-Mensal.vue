@@ -1,5 +1,5 @@
 <template>
-  <q-page padding>
+  <q-page>
     <div class="content-limit">
       <!-- Filter Section -->
       <div class="dashboard-section dashboard-section--delay-0">
@@ -134,8 +134,7 @@ watch(
 
 <style scoped>
 .content-limit {
-  max-width: 1600px;
-  margin: 0 auto;
+  width: 100%;
 }
 
 /* Staggered reveal animation */

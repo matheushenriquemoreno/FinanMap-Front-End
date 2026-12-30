@@ -36,6 +36,34 @@
   --despesa-filtro-track-border: rgba(15, 23, 42, 0.08);
   --despesa-filtro-ativo-bg: #ffffff;
   --despesa-filtro-ativo-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+  --page-padding: 24px;
+  --page-padding-mobile: 12px;
+  --page-max-width: 1400px;
+}
+
+.page-content-shell {
+  width: 100%;
+  max-width: calc(var(--page-max-width) + var(--page-padding) * 2);
+  margin: 0 auto;
+  padding: var(--page-padding);
+}
+
+.page-content-shell.conteudo-com-dock {
+  padding-bottom: calc(var(--page-padding) + 64px);
+}
+
+.page-content-shell > .q-page {
+  min-height: auto !important;
+}
+
+@media (max-width: 599px) {
+  .page-content-shell {
+    padding: var(--page-padding-mobile);
+  }
+
+  .page-content-shell.conteudo-com-dock {
+    padding-bottom: calc(var(--page-padding-mobile) + 64px);
+  }
 }
 
 body.body--dark {
@@ -135,9 +163,9 @@ body {
 }
 
 .tabela-transacao {
-  width: 1200px;
+  width: 100%;
   margin-top: 10px;
-  min-width: 300px;
+  min-width: 0;
   border-radius: 15px;
   background-color: var(--bg-card);
   box-shadow:
@@ -196,7 +224,6 @@ body {
 
 @media screen and (min-width: 2000px) {
   .tabela-transacao {
-    width: 80%;
     max-height: 1000px;
   }
 }
@@ -211,7 +238,6 @@ body {
 /* 4K (3840px+) */
 @media screen and (min-width: 3840px) {
   .tabela-transacao {
-    width: 80%;
     max-height: 1000px;
   }
 }
