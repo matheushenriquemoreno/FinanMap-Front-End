@@ -63,8 +63,10 @@
           </q-td>
 
           <q-td key="categoriaNome" :props="props" class="no-pointer-events">
-            <q-icon :name="IconesGerenciamentoMensal.ICONE_INVESTIMENTO" color="green" size="xs" />
-            {{ props.row.categoriaNome }}
+            <div class="tabela-transacao__categoria">
+              <q-icon :name="IconesGerenciamentoMensal.ICONE_INVESTIMENTO" color="green" size="xs" />
+              <span>{{ props.row.categoriaNome }}</span>
+            </div>
           </q-td>
           <q-td
             class="no-pointer-events"
@@ -74,12 +76,14 @@
             :key="col.name"
             :props="props"
           >
-            {{ col.value }}
+            <span class="tabela-transacao__descricao">{{ col.value }}</span>
           </q-td>
 
           <!-- Editar Valor -->
           <q-td key="valor" :props="props" :class="compartilhamentoStore.podeEditar ? 'cursor-pointer' : ''">
-            <ValorPadraoBR :valor="props.row.valor" />
+            <span class="tabela-transacao__valor">
+              <ValorPadraoBR :valor="props.row.valor" />
+            </span>
             <q-popup-edit
               v-if="compartilhamentoStore.podeEditar"
               v-model.number="props.row.valor"

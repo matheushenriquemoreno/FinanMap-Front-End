@@ -145,6 +145,7 @@ const dock = await read('src/components/Compartilhamento/ModoCompartilhadoDock.v
 esperar(!/q-breadcrumbs/.test(mensal), 'criterio 1: Mes a Mes nao deve ter q-breadcrumbs');
 esperar(!/q-breadcrumbs/.test(dashboard), 'criterio 1: Dashboard nao deve ter q-breadcrumbs');
 esperar(/cards-resumo\s*\{[^}]*display:\s*grid[^}]*padding:\s*0/.test(mensal) && /cards-resumo\s*>\s*\.cost-card\s*\{[^}]*width:\s*100%/.test(mensal), 'cards de valores de Mes a Mes devem usar grid uniforme sem padding proprio');
+esperar(/\.mes-a-mes-container\s*\{[^}]*max-width:\s*1200px[^}]*margin:\s*0 auto/.test(mensal) && /max-width:\s*1008px/.test(mensal), 'Mes a Mes limita tabela a 1200px e cards de resumo a 1008px centralizados em telas largas');
 esperar(/--page-padding:\s*24px/.test(appStyles) && /--page-padding-mobile:\s*12px/.test(appStyles) && /\.page-content-shell\s*\{/.test(appStyles), 'AD-005: tokens globais de espacamento das telas definidos em src/css/app.scss');
 esperar(/class="page-content-shell"/.test(layout) && !/q-pa-xs/.test(layout), 'AD-005: MainLayout centraliza o padding das telas via .page-content-shell');
 esperar(!/<q-page[^>]*\bpadding\b/.test(dashboard) && !/q-pa-lg/.test(metas) && !/q-pa-lg/.test(compras) && !/q-pa-lg/.test(custosFixos), 'AD-005: paginas autenticadas nao devem duplicar padding externo proprio');
