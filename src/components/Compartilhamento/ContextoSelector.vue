@@ -10,9 +10,9 @@
       :class="{ 'contexto-selector--compartilhado': apresentacao.compartilhado }"
       aria-label="Selecionar contexto"
     >
-      <q-icon :name="apresentacao.icone" size="18px" class="contexto-icone" />
+      <q-icon :name="apresentacao.icone" :size="$q.screen.xs ? '16px' : '18px'" class="contexto-icone" />
       <span class="contexto-label text-weight-medium ellipsis">{{ apresentacao.label }}</span>
-      <q-icon name="arrow_drop_down" size="22px" class="contexto-seta" />
+      <q-icon name="arrow_drop_down" :size="$q.screen.xs ? '18px' : '22px'" class="contexto-seta" />
 
 <q-menu
         fit
@@ -187,13 +187,39 @@ function trocarContexto(proprietarioId: string | null) {
   background: rgba(255, 255, 255, 0.14);
 }
 
+@media (min-width: 600px) and (max-width: 859px) {
+  .contexto-selector {
+    padding: 0 2px 0 8px;
+  }
+
+  .contexto-icone {
+    margin-right: 4px;
+  }
+
+  .contexto-label {
+    max-width: 104px;
+    font-size: 0.8125rem;
+  }
+
+  .contexto-compartilhar {
+    margin-left: 4px;
+  }
+}
+
 @media (max-width: 599px) {
   .contexto-selector {
-    padding-left: 10px;
+    height: 34px;
+    min-height: 34px;
+    padding: 0 2px 0 8px;
+  }
+
+  .contexto-icone {
+    margin-right: 4px;
   }
 
   .contexto-label {
     max-width: 82px;
+    font-size: 0.78rem;
   }
 }
 </style>

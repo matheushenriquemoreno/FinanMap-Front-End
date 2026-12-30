@@ -105,6 +105,7 @@ igual(
 // Verificacoes de template
 const layout = await read('src/layouts/MainLayout.vue');
 const appStyles = await read('src/css/app.scss');
+const dateDisplay = await read('src/components/DateDisplay.vue');
 const mensal = await read('src/pages/GerenciamentoMensal/GerenciamentoMensalPageIndex.vue');
 const dashboard = await read('src/pages/Dashbord/dashbord-Gerenciamento-Mensal.vue');
 
@@ -126,7 +127,12 @@ esperar(/q-tooltip/.test(layout) && /drawerMini/.test(layout), 'criterio 9: tool
 esperar(/aria-label="Menu"/.test(layout), 'criterio 6: botao hamburguer com aria-label Menu');
 esperar(/menu-ativo/.test(layout), 'criterio 9: destaque visual do item ativo no layout');
 esperar(/&\.menu-ativo/.test(appStyles) && !/q-router-link--active/.test(appStyles), 'criterio 10: dark mode destaca somente o item ativo exclusivo');
-esperar(/:behavior=/.test(layout) && !/q-mini-drawer-hide/.test(layout), 'criterio 8: faixa mobile controlada pelo helper e rotulos nao dependem de classes mini do Quasar');
+esperar(/behavior="desktop"/.test(layout) && /:overlay="faixaViewport === 'mobile'"/.test(layout) && !/q-mini-drawer-hide/.test(layout), 'criterio 8: overlay mobile mantem header e hamburguer acessiveis (F4) e exibe rotulos');
+esperar(/\.drawer-backdrop-overlay\s*\{[^}]*inset:\s*60px 0 0 0/.test(layout) && /faixaViewport\.value === 'mobile' && drawerEstado\.value\.aberto/.test(layout), 'criterio 8: backdrop mobile abaixo do header de 60px permite clicar fora e no hamburguer (F4)');
+esperar(/@click="recolherDrawer"/.test(layout), 'criterios 7-8: clicar na rota ja ativa tambem recolhe/fecha o drawer (F3)');
+esperar(/<q-space\s+v-if="\$q\.screen\.gt\.xs"\s*\/>/.test(layout), 'criterio 3: q-space nao rouba espaco do titulo mobile (F2)');
+esperar(/\.marca-header\s*\{[^}]*flex-shrink:\s*0/.test(layout), 'criterio 15: marca FinanMap nao e cortada em 600px (F1)');
+esperar(/white-space:\s*nowrap/.test(dateDisplay) && /month:\s*'short'/.test(dateDisplay), 'criterio 15: DateDisplay compacto em linha unica abaixo de 860px (F1)');
 esperar(!/show-if-above/.test(layout), 'criterios 6-8: estado do drawer controlado pelo helper');
 // S3 - criterios 11 a 14
 const seletor = await read('src/components/Compartilhamento/ContextoSelector.vue');

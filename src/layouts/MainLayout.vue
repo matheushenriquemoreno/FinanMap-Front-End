@@ -1,19 +1,27 @@
 <template>
   <q-layout view="hHh lpR fFf" class="rounded-borders">
     <q-header :elevate="themeStore.isDark ? false : true" class="text-white bg-dark">
-      <q-toolbar class="GNL__toolbar no-wrap" style="height: 60px; min-width: 0">
-        <q-btn flat dense round @click="toggleLeftDrawer" aria-label="Menu" icon="menu" />
+      <q-toolbar class="GNL__toolbar toolbar-header no-wrap" style="height: 60px; min-width: 0">
+        <q-btn
+          flat
+          dense
+          round
+          class="btn-menu-header"
+          @click="toggleLeftDrawer"
+          aria-label="Menu"
+          icon="menu"
+        />
 
-        <q-toolbar-title v-if="$q.screen.gt.xs" shrink class="row items-center no-wrap">
-          <q-avatar>
+        <q-toolbar-title v-if="$q.screen.gt.xs" shrink class="marca-header row items-center no-wrap">
+          <q-avatar :size="$q.screen.width < 860 ? '30px' : '38px'">
             <img src="/favicon.ico" />
           </q-avatar>
-          <span class="text-white text-h6 q-ml-sm">FinanMap</span>
+          <span class="marca-texto text-white q-ml-sm">FinanMap</span>
         </q-toolbar-title>
-        <q-toolbar-title v-else class="titulo-tela-mobile text-subtitle1 text-weight-medium ellipsis">
+        <q-toolbar-title v-else class="titulo-tela-mobile text-weight-medium ellipsis">
           {{ tituloTela }}
         </q-toolbar-title>
-        <q-space />
+        <q-space v-if="$q.screen.gt.xs" />
 
         <!-- Seletor de Contexto de Compartilhamento -->
         <ContextoSelector class="contexto-selector-header" />
@@ -21,8 +29,11 @@
         <DateDisplay v-if="$q.screen.gt.xs" />
 
         <div class="acoes-header row items-center no-wrap">
-          <q-btn round dense flat color="grey-4" @click="themeStore.toggleTheme()">
-            <q-icon :name="themeStore.isDark ? 'light_mode' : 'dark_mode'" size="25px" />
+          <q-btn round dense flat color="grey-4" class="btn-acao-header" @click="themeStore.toggleTheme()">
+            <q-icon
+              :name="themeStore.isDark ? 'light_mode' : 'dark_mode'"
+              :size="$q.screen.xs ? '21px' : '25px'"
+            />
             <q-tooltip>{{ themeStore.isDark ? 'Modo Claro' : 'Modo Escuro' }}</q-tooltip>
           </q-btn>
           <q-btn
@@ -30,13 +41,18 @@
             dense
             flat
             color="grey-4"
+            class="btn-acao-header"
             @click="() => (abrirModalConfig = !abrirModalConfig)"
           >
-            <q-icon name="settings" size="25px" />
+            <q-icon name="settings" :size="$q.screen.xs ? '21px' : '25px'" />
             <q-tooltip>Configurações</q-tooltip>
           </q-btn>
-          <q-btn round flat>
-            <UserAvatar :avatar-id="usuarioStore.avatarId" size="32px" alt="Avatar do usuário" />
+          <q-btn round flat :dense="$q.screen.xs" class="btn-avatar-header">
+            <UserAvatar
+              :avatar-id="usuarioStore.avatarId"
+              :size="$q.screen.xs ? '26px' : '32px'"
+              alt="Avatar do usuário"
+            />
             <q-tooltip>Conta</q-tooltip>
             <q-menu>
               <q-list style="min-width: 200px">
@@ -69,8 +85,8 @@
     </q-header>
 
     <div
-      v-if="drawerOverlayTablet"
-      class="drawer-backdrop-tablet"
+      v-if="drawerOverlayAberto"
+      class="drawer-backdrop-overlay"
       data-testid="drawer-backdrop"
       @click="recolherDrawer"
     ></div>
@@ -80,7 +96,8 @@
       :mini="drawerMini"
       :mini-to-overlay="drawerEstado.miniToOverlay"
       :mini-width="72"
-      :behavior="faixaViewport === 'mobile' ? 'mobile' : 'desktop'"
+      behavior="desktop"
+      :overlay="faixaViewport === 'mobile'"
       :class="themeStore.isDark ? 'bg-dark' : 'bg-grey-1'"
       :width="$q.screen.gt.xs ? 300 : 260"
       @update:model-value="aoAtualizarDrawer"
@@ -105,6 +122,7 @@
             clickable
             v-ripple
             :aria-current="itemAtivoId === item.id ? 'page' : undefined"
+            @click="recolherDrawer"
           >
             <q-item-section avatar>
               <q-avatar :icon="item.icon" />
@@ -178,7 +196,11 @@ const $q = useQuasar();
 const faixaViewport = computed(() => obterFaixaViewport($q.screen.width));
 const drawerEstado = ref(obterEstadoPadraoDrawer(faixaViewport.value));
 const drawerMini = computed(() => drawerEstado.value.mini);
-const drawerOverlayTablet = computed(() => faixaViewport.value === 'tablet' && !drawerMini.value);
+const drawerOverlayAberto = computed(
+  () =>
+    (faixaViewport.value === 'tablet' && !drawerMini.value) ||
+    (faixaViewport.value === 'mobile' && drawerEstado.value.aberto),
+);
 const alturaCabecalhoDrawer = computed(() => (drawerMini.value ? 64 : 150));
 
 watch(faixaViewport, (faixa) => {
@@ -243,8 +265,28 @@ defineOptions({
 </script>
 
 <style scoped>
+.btn-menu-header {
+  flex-shrink: 0;
+}
+
+.marca-header {
+  flex-shrink: 0;
+  padding: 0 8px;
+}
+
+.marca-texto {
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
 .titulo-tela-mobile {
+  flex: 1 1 0%;
   min-width: 0;
+  padding: 0 2px 0 4px;
+  font-size: 0.875rem;
+  line-height: 1.2;
 }
 
 .menu-title {
@@ -281,7 +323,7 @@ defineOptions({
   overflow-x: hidden;
 }
 
-.drawer-backdrop-tablet {
+.drawer-backdrop-overlay {
   position: fixed;
   inset: 60px 0 0 0;
   z-index: 999;
@@ -299,13 +341,62 @@ defineOptions({
   flex-shrink: 0;
 }
 
-@media (max-width: 599px) {
+@media (min-width: 600px) and (max-width: 859px) {
+  .toolbar-header {
+    padding: 0 8px;
+  }
+
+  .marca-header {
+    padding: 0 6px;
+  }
+
+  .marca-texto {
+    font-size: 1rem;
+    margin-left: 6px;
+  }
+
   .contexto-selector-header {
     margin: 0 4px;
   }
 
   .acoes-header {
+    gap: 2px;
+  }
+}
+
+@media (max-width: 599px) {
+  .toolbar-header {
+    padding: 0 4px;
+  }
+
+  .btn-menu-header {
+    min-width: 30px;
+    min-height: 34px;
+    padding: 0;
+  }
+
+  .titulo-tela-mobile {
+    font-size: 0.8125rem;
+  }
+
+  .contexto-selector-header {
+    margin: 0 2px;
+  }
+
+  .acoes-header {
     gap: 0;
+  }
+
+  .btn-acao-header {
+    min-width: 30px;
+    min-height: 34px;
+    padding: 0;
+  }
+
+  .btn-avatar-header {
+    min-width: 30px;
+    min-height: 34px;
+    padding: 2px;
   }
 }
 </style>
