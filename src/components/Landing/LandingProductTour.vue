@@ -707,7 +707,7 @@ const ACTS: TourAct[] = [
     callouts: [
       {
         x: 68.5,
-        y: 3.6,
+        y: 5.2,
         label: 'Troca rápida de conta no topo',
         placement: 'left',
         align: 'right',
@@ -1297,7 +1297,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(68px, 7.6vh, 86px) clamp(20px, 3vw, 48px) clamp(16px, 2.6vh, 28px);
+  padding: clamp(60px, 6.4vh, 74px) clamp(18px, 2.6vw, 40px) clamp(12px, 1.8vh, 22px);
   overflow-x: clip;
 }
 
@@ -1343,11 +1343,11 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 1380px;
+  max-width: 1440px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 2vh, 22px);
+  gap: clamp(8px, 1.4vh, 16px);
 }
 
 /* Cabeçalho discreto */
@@ -1389,9 +1389,9 @@ onBeforeUnmount(() => {
 /* Palco principal: 3 colunas (Narrativa | Frame 16:10 | Trilho vertical) */
 .fm-tour__stage {
   display: grid;
-  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(255px, 320px) minmax(0, 1fr) 40px;
   align-items: center;
-  gap: clamp(18px, 2.4vw, 38px);
+  gap: clamp(16px, 2vw, 32px);
   min-width: 0;
 }
 
@@ -1705,9 +1705,9 @@ onBeforeUnmount(() => {
 }
 
 .fm-tour__browser {
-  /* Limita a largura para que o aspect 16:10 caiba 100% em 1280×800 e 1440×900 */
-  width: min(100%, calc((100svh - 260px) * 1.6));
-  max-width: 940px;
+  /* Limita a largura para que o aspect 16:10 caiba 100% em 1280×720 e 1440×900 com máxima leitura */
+  width: min(100%, calc((100svh - 210px) * 1.6));
+  max-width: 1020px;
   border-radius: 18px;
   background: var(--tour-surface);
   box-shadow: var(--tour-browser-shadow);
@@ -1757,7 +1757,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--tour-ink-muted);
   white-space: nowrap;
@@ -1921,17 +1921,17 @@ onBeforeUnmount(() => {
 /* Rótulo glassmorphism */
 .fm-callout__label {
   position: absolute;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 7px 14px;
+  border-radius: 10px;
   background: var(--tour-callout-bg);
   border: 1px solid var(--tour-callout-border);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--tour-callout-ink);
-  font-size: clamp(0.64rem, 0.76vw, 0.72rem);
+  font-size: clamp(0.82rem, 0.98vw, 0.94rem);
   font-weight: 600;
   letter-spacing: 0.01em;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
   box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.52);
   opacity: 0;
