@@ -230,6 +230,7 @@
             @excluir="excluir"
             @alterarValor="alterarValor"
             @expandir="buscarDespesasAgrupadas"
+            @visualizarAgrupadas="abrirModalDespesasAgrupadas"
             @alternarPaga="alternarPaga"
           />
         </q-tr>
@@ -313,11 +314,25 @@
     :loading="marcandoPagasEmLote"
     @confirmar="confirmarMarcarSelecionadasComoPagas"
   />
+
+  <ModalDespesasAgrupadas
+    v-model="abriModalAgrupadas"
+    :agrupadora="agrupadoraModal"
+    :periodo-label="periodoAtualFormatado"
+    :pode-editar="compartilhamentoStore.podeEditar"
+    :pode-alternar-paga="podeAlternarPaga"
+    :carregando="carregandoAgrupadasModal"
+    :alternando-paga-ids="alternandoPagaIds"
+    @alternar-paga="alternarPaga"
+    @editar="abriModalEditarDespesa"
+    @excluir="excluir"
+  />
 </template>
 
 <script setup lang="ts">
 import ModalDespesa from 'src/components/Despesa/ModalCreateUpdateDespesa.vue';
 import ModalConfirmarMarcarPagas from 'src/components/Despesa/ModalConfirmarMarcarPagas.vue';
+import ModalDespesasAgrupadas from 'src/components/Despesa/ModalDespesasAgrupadas.vue';
 import CriarRegistroProximoMesModal from 'src/components/Transacao/CriarRegistroProximoMesModal.vue';
 import DespesaTableRow from 'src/components/Despesa/DespesaTableRow.vue';
 import type { DespesaCreate, DespesaResult, LancarDespesaLoteDTO, AtualizarLoteDespesaDTO } from 'src/Model/Transacao';
@@ -353,6 +368,11 @@ const despesaEdit = ref<DespesaResult>({} as DespesaResult);
 
 // Controle manual do estado de expansão
 const despesasExpandidas = ref<Set<string>>(new Set());
+
+// Estado da modal de despesas agrupadas
+const abriModalAgrupadas = ref(false);
+const agrupadoraModalId = ref<string | null>(null);
+const carregandoAgrupadasModal = ref(false);
 
 const despesasColumns: any[] = [
   {
@@ -428,13 +448,27 @@ onUnmounted(() => {
 watch(
   useGerenciamentoMensal.mesAtual,
   () => {
-    // Limpa as categorias expandidas e filtro ao mudar de mês
+    // Limpa as categorias expandidas, filtro e modal de agrupadas ao mudar de mês
     despesasExpandidas.value = new Set();
     filtroStatus.value = FILTRO_STATUS_DESPESA.TODAS;
+    abriModalAgrupadas.value = false;
+    agrupadoraModalId.value = null;
     getReportAcumulado();
   },
   { deep: true },
 );
+
+const agrupadoraModal = computed<DespesaResult | null>(
+  () => despesas.value.find((d) => d.id === agrupadoraModalId.value) ?? null,
+);
+
+const periodoAtualFormatado = computed(() => {
+  const { ano, mes } = useGerenciamentoMensal.mesAtual;
+  if (!ano || !mes) return '';
+  const data = new Date(ano, mes - 1, 1);
+  const texto = data.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+});
 
 const resumoPagamento = computed(() => calcularResumoPagamentoDespesas(despesas.value));
 
@@ -538,7 +572,10 @@ async function getReportAcumulado() {
       }
     }
 
-    const idsExpandidos = Array.from(despesasExpandidas.value);
+    const idsExpandidos = new Set<string>(despesasExpandidas.value);
+    if (abriModalAgrupadas.value && agrupadoraModalId.value) {
+      idsExpandidos.add(agrupadoraModalId.value);
+    }
 
     for (const despesaId of idsExpandidos) {
       // Verificar se a despesa agrupadora ainda existe
@@ -554,6 +591,10 @@ async function getReportAcumulado() {
       } else {
         // Remove do conjunto se não existe mais
         despesasExpandidas.value.delete(despesaId);
+        if (agrupadoraModalId.value === despesaId) {
+          abriModalAgrupadas.value = false;
+          agrupadoraModalId.value = null;
+        }
       }
     }
 
@@ -809,6 +850,28 @@ function fecharModal() {
   abriModal.value = false;
   ehEdicao.value = false;
   despesaEdit.value = {} as DespesaResult;
+}
+
+async function abrirModalDespesasAgrupadas(despesa: DespesaResult) {
+  if (!despesa.id) return;
+
+  agrupadoraModalId.value = despesa.id;
+  abriModalAgrupadas.value = true;
+  carregandoAgrupadasModal.value = true;
+
+  try {
+    const despesasDaAgrupada = await despesaservice.getDespesasAgrupadas(despesa.id);
+    for (const filha of despesasDaAgrupada) {
+      filha.paga = filha.paga ?? false;
+    }
+
+    const indexAgrupadora = despesas.value.findIndex((x) => x.id === despesa.id);
+    if (indexAgrupadora !== -1) {
+      despesas.value[indexAgrupadora]!.despesasFilhas = despesasDaAgrupada;
+    }
+  } finally {
+    carregandoAgrupadasModal.value = false;
+  }
 }
 
 async function buscarDespesasAgrupadas(id: string, expandir = true) {

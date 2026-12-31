@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   FILTRO_STATUS_DESPESA,
+  calcularResumoDespesasAgrupadas,
   calcularResumoPagamentoDespesas,
   filtrarDespesas,
   obterTooltipStatusDespesa,
@@ -30,6 +31,7 @@ function forbidPattern(content, pattern, message) {
 
 const row = await read('src/components/Despesa/DespesaTableRow.vue');
 const page = await read('src/pages/GerenciamentoMensal/DespesaPage.vue');
+const modalAgrupadas = await read('src/components/Despesa/ModalDespesasAgrupadas.vue');
 const styles = await read('src/css/app.scss');
 
 // 1. Garante que a linha paga não usa mais opacidade reduzida na linha/células
@@ -92,6 +94,41 @@ requirePattern(
   /despesa-linha--paga/,
   'DespesaPage deve aplicar classe semântica de linha paga diretamente na tr.',
 );
+requirePattern(
+  modalAgrupadas,
+  /fm-modal[\s\S]*?fm-modal__header[\s\S]*?fm-modal__body[\s\S]*?fm-modal__footer/,
+  'ModalDespesasAgrupadas deve seguir o design system .fm-modal.',
+);
+requirePattern(
+  modalAgrupadas,
+  /calcularResumoDespesasAgrupadas/,
+  'ModalDespesasAgrupadas deve usar calcularResumoDespesasAgrupadas.',
+);
+requirePattern(
+  modalAgrupadas,
+  /obterTooltipStatusDespesa/,
+  'ModalDespesasAgrupadas deve usar obterTooltipStatusDespesa.',
+);
+requirePattern(
+  modalAgrupadas,
+  /podeEditar/,
+  'ModalDespesasAgrupadas deve respeitar podeEditar.',
+);
+requirePattern(
+  modalAgrupadas,
+  /podeAlternarPaga/,
+  'ModalDespesasAgrupadas deve respeitar podeAlternarPaga.',
+);
+requirePattern(
+  row,
+  /visualizarAgrupadas/,
+  'DespesaTableRow deve emitir visualizarAgrupadas para despesas agrupadoras.',
+);
+requirePattern(
+  page,
+  /ModalDespesasAgrupadas[\s\S]*?visualizarAgrupadas|visualizarAgrupadas[\s\S]*?ModalDespesasAgrupadas/,
+  'DespesaPage deve integrar ModalDespesasAgrupadas e o evento visualizarAgrupadas.',
+);
 
 // 4. Testes unitários do DespesaPagaHelper
 const amostra = [
@@ -140,6 +177,38 @@ assert.match(
   obterTooltipStatusDespesa({ estaPaga: true, podeEditar: false }),
   /^Despesa paga$/,
 );
+
+// 5. Testes unitários de calcularResumoDespesasAgrupadas
+const filhasAgrupadas = [
+  { id: 'f-1', descricao: 'Supermercado', valor: 890, paga: true },
+  { id: 'f-2', descricao: 'Notebook', valor: 740, paga: false },
+  { id: 'f-3', descricao: 'Restaurantes', valor: 550, paga: false },
+];
+const resumoAgrupadoPendente = calcularResumoDespesasAgrupadas(filhasAgrupadas, false);
+assert.equal(resumoAgrupadoPendente.total, 3);
+assert.equal(resumoAgrupadoPendente.pagas, 1);
+assert.equal(resumoAgrupadoPendente.pendentes, 2);
+assert.equal(resumoAgrupadoPendente.percentualPagas, 33);
+assert.equal(resumoAgrupadoPendente.valorTotal, 2180);
+assert.equal(resumoAgrupadoPendente.valorPago, 890);
+assert.equal(resumoAgrupadoPendente.valorPendente, 1290);
+
+const resumoAgrupadoPago = calcularResumoDespesasAgrupadas(filhasAgrupadas, true);
+assert.equal(resumoAgrupadoPago.total, 3);
+assert.equal(resumoAgrupadoPago.pagas, 3);
+assert.equal(resumoAgrupadoPago.pendentes, 0);
+assert.equal(resumoAgrupadoPago.percentualPagas, 100);
+assert.equal(resumoAgrupadoPago.valorPago, 2180);
+assert.equal(resumoAgrupadoPago.valorPendente, 0);
+
+const resumoAgrupadoVazio = calcularResumoDespesasAgrupadas([], false);
+assert.equal(resumoAgrupadoVazio.total, 0);
+assert.equal(resumoAgrupadoVazio.pagas, 0);
+assert.equal(resumoAgrupadoVazio.pendentes, 0);
+assert.equal(resumoAgrupadoVazio.percentualPagas, 0);
+assert.equal(resumoAgrupadoVazio.valorTotal, 0);
+assert.equal(resumoAgrupadoVazio.valorPago, 0);
+assert.equal(resumoAgrupadoVazio.valorPendente, 0);
 
 if (failures.length > 0) {
   console.error('Falha na verificação do fluxo de despesa paga:\n');

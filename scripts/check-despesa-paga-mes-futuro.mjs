@@ -148,8 +148,8 @@ assert.match(despesaPage, /setInterval\([\s\S]*?dataReferencia\.value = new Date
 assert.match(despesaPage, /clearInterval\(relogioId\)/);
 assert.equal(
   (despesaPage.match(/:pode-alternar-paga="podeAlternarPaga"/g) ?? []).length,
-  2,
-  'As linhas principais e filhas devem receber pode-alternar-paga.',
+  3,
+  'As linhas principais, filhas e o modal de despesas agrupadas devem receber pode-alternar-paga.',
 );
 assert.match(
   despesaPage,

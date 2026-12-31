@@ -2,6 +2,11 @@ import type { RouteRecordRaw } from 'vue-router';
 
 const routes: RouteRecordRaw[] = [
   {
+    path: '/apresentacao',
+    name: 'LandingPage',
+    component: () => import('src/pages/Landing/LandingPage.vue'),
+  },
+  {
     path: '/login',
     name: "LoginPage",
     component: () => import('src/pages/Autenticacao/LoginPage.vue'),
