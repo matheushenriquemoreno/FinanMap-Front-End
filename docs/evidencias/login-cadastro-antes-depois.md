@@ -1,6 +1,6 @@
-# Comparação — Antes e Depois: Login e Cadastro
+# Comparação — Antes e Depois: Login, Cadastro e Carregamento
 
-Documentação visual da remodelagem das telas de **Login** (`/login`) e **Cadastro** (`/register`) do **FinanMap**, mantendo paridade estética com a Landing Page (`/apresentacao`).
+Documentação visual da remodelagem das telas de **Login** (`/login`), **Cadastro** (`/register`) e da **Tela de Carregamento** (`#app-initial-loader` e `AppLoadingScreen.vue`) do **FinanMap**, mantendo paridade estética com a Landing Page (`/apresentacao`).
 
 ## Resumo das mudanças
 
@@ -11,6 +11,7 @@ Documentação visual da remodelagem das telas de **Login** (`/login`) e **Cadas
 | **Cartão e hierarquia** | Caixa sólida simples com logo solta acima e link de baixo contraste no modo escuro | `AuthShell.vue` com cartão translúcido (`backdrop-filter: blur(22px)`), filete luminoso superior, chip da marca, aviso `Acesso sem senha · Código único por e-mail` uma única vez no rodapé do login e selo `Cadastro rápido` no cadastro |
 | **Campos e botões** | Inputs `filled` sem rótulo ou ícone; botões em caixa alta com larguras inconsistentes (`90%` vs `280px`) | `<label for>` acessível, ícones contextuais, `type="email"`, `inputmode="email"`, `autocomplete`, borda única nítida (padrão, foco e erro) e botão full-width padronizado |
 | **Acessibilidade e responsividade** | Sem `prefers-reduced-motion` nem guardas automatizadas para o shell | Respeita `prefers-reduced-motion`, `:focus-visible`, `text-wrap: balance` e `0px` de `overflow-x` em `360×800`, `390×844`, `600×800`, `800×900` e `1280×800` |
+| **Tela de carregamento** | Fundo roxo, `favicon.ico` opaco, texto em gradiente e spinner simples | Mesmo fundo navy/obsidian da Landing Page com chip translúcido, logo transparente otimizada (`public/logo-loader.png`, `21,1 KB`), anel orbital SVG com ponto guia ciano, barra indeterminada, tema claro/escuro e `prefers-reduced-motion` |
 
 ---
 
@@ -73,6 +74,16 @@ Documentação visual da remodelagem das telas de **Login** (`/login`) e **Cadas
 | Foco — Login (escuro) | Validação — Login (claro) | Validação — Cadastro (escuro) |
 | :---: | :---: | :---: |
 | ![Login — estado de foco](img/depois-login-foco-dark.jpg) | ![Login — erro de validação](img/depois-login-validacao-light.jpg) | ![Cadastro — erro de validação](img/depois-cadastro-validacao.jpg) |
+
+---
+
+## Tela de Carregamento (`index.html` e `AppLoadingScreen.vue`) — Antes vs Depois
+
+### Desktop (`1280×800`) e Mobile (`390×844`)
+
+| Antes | Depois (Desktop) | Depois (Mobile) |
+| :---: | :---: | :---: |
+| ![Carregamento antes](img/antes-loader.jpg) | ![Carregamento depois — desktop](img/depois-loader-desktop.jpg) | ![Carregamento depois — mobile](img/depois-loader-mobile.jpg) |
 
 ---
 
