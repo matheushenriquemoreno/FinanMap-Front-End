@@ -925,6 +925,7 @@ onUnmounted(() => {
   color: var(--fm-b-ink);
   padding: clamp(56px, 8vw, 112px) clamp(16px, 4vw, 48px) clamp(76px, 9vw, 128px);
   overflow-x: clip;
+  scroll-margin-top: 72px;
   transition:
     background-color 0.3s ease,
     color 0.3s ease;
@@ -2109,9 +2110,40 @@ onUnmounted(() => {
     min-height: 256px;
   }
 
+  .fm-sim-btn {
+    min-height: 42px;
+    padding: 8px 14px;
+  }
+
+  .fm-mini-modal__head {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px;
+  }
+
   .fm-mini-dock {
     width: 100%;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 6px 8px;
+    border-radius: 16px;
     justify-content: space-between;
+  }
+
+  .fm-mini-dock__back {
+    min-height: 34px;
+  }
+}
+
+@media (max-width: 359px) {
+  .fm-tiles-grid {
+    grid-template-columns: repeat(4, 36px);
+    gap: 6px;
+  }
+
+  .fm-tile {
+    width: 36px;
+    height: 36px;
   }
 }
 

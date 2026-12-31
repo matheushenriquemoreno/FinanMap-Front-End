@@ -1,6 +1,6 @@
 <template>
   <div class="container-login">
-    <img :src="logo" class="logo" />
+    <img :src="logo" class="logo" alt="FinanMap" />
 
     <div class="card-login">
       <div class="q-pa-md text-center">
@@ -29,7 +29,7 @@
               type="submit"
               size="md"
               no-caps
-              style="width: 280px; border-radius: 10px; font-size: medium"
+              style="width: 100%; max-width: 280px; border-radius: 10px; font-size: medium"
             >
               Verificar
               <template v-slot:loading>

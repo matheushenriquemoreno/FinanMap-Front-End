@@ -101,6 +101,10 @@ esperar(/to=["']\/login["']/.test(landingVue), 'LandingPage.vue deve ter link pa
 esperar(/to=["']\/register["']/.test(landingVue), 'LandingPage.vue deve ter link para /register');
 esperar(!/overflow-x:\s*hidden/.test(landingVue), 'LandingPage.vue deve usar overflow-x: clip para preservar position: sticky');
 esperar(/prefers-reduced-motion/.test(landingVue), 'LandingPage.vue deve respeitar prefers-reduced-motion');
+esperar(
+  /fm-skip-link/.test(landingVue) && /conteudo-principal/.test(landingVue),
+  'LandingPage.vue deve oferecer skip link acessivel para o conteudo principal',
+);
 
 const arquivosLanding = [
   'src/pages/Landing/LandingPage.vue',
@@ -162,8 +166,12 @@ esperar(
     /toggleAutoPlay/.test(tourVue) &&
     /aria-pressed="isAutoPlaying"/.test(tourVue) &&
     /displayProgressPercent/.test(tourVue) &&
-    /is-autoplaying/.test(tourVue),
-  'LandingProductTour.vue deve oferecer controle acessivel de reproducao automatica (Play/Pause) com progresso continuo na barra',
+    /is-autoplaying/.test(tourVue) &&
+    /max-width:\s*1080px/.test(tourVue) &&
+    /onTablistKeydown/.test(tourVue) &&
+    /role="tabpanel"/.test(tourVue) &&
+    /fm-tour__compact-scrubber/.test(tourVue),
+  'LandingProductTour.vue deve oferecer autoplay com barra continua, modo compacto ate 1080px e acessibilidade de abas',
 );
 
 // 5. Links discretos de retorno e remodelagem visual nas telas de autenticacao

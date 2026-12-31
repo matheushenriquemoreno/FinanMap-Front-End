@@ -6,6 +6,15 @@
       { 'fm-landing--ready': estaPronto, 'fm-landing--scrolled': headerSolido },
     ]"
   >
+    <!-- Link de salto acessível (compatível com Hash Router) -->
+    <button
+      type="button"
+      class="fm-skip-link"
+      @click="focarConteudoPrincipal"
+    >
+      Pular para o conteúdo principal
+    </button>
+
     <!-- Header fixo transparente sobre o Hero, com superfície translúcida após rolar -->
     <header class="fm-nav" :class="{ 'fm-nav--scrolled': headerSolido }">
       <div class="fm-nav__inner">
@@ -49,7 +58,7 @@
       </div>
     </header>
 
-    <main>
+    <main id="conteudo-principal" tabindex="-1">
       <!-- Seção 1: Hero Full-Bleed com escultura orbital 3D interativa -->
       <section ref="heroRef" class="fm-hero" aria-labelledby="fm-hero-title">
         <LandingHeroCanvas :is-dark="themeStore.isDark" :scroll-progress="heroScroll" />
@@ -264,6 +273,13 @@ function voltarAoTopo() {
   window.scrollTo({ top: 0, behavior: reducedMotion.value ? 'auto' : 'smooth' });
 }
 
+function focarConteudoPrincipal() {
+  const main = document.getElementById('conteudo-principal');
+  if (!main) return;
+  main.focus({ preventScroll: true });
+  main.scrollIntoView({ behavior: reducedMotion.value ? 'auto' : 'smooth', block: 'start' });
+}
+
 let introRafId: number | null = null;
 
 onMounted(() => {
@@ -322,6 +338,28 @@ defineOptions({
   --fm-surface-glass: rgba(18, 19, 19, 0.82);
   --fm-border-subtle: rgba(255, 255, 255, 0.1);
   --fm-muted: #b0b0b0;
+}
+
+/* Link de salto acessível */
+.fm-skip-link {
+  position: fixed;
+  top: -100px;
+  left: 16px;
+  z-index: 120;
+  padding: 10px 18px;
+  border: 0;
+  border-radius: 10px;
+  background-color: #1d169c;
+  color: #ffffff;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  transition: top 160ms ease;
+}
+
+.fm-skip-link:focus-visible {
+  top: 14px;
 }
 
 /* Textura sutil de granulado editorial (sem CDN, data URI local) */
@@ -661,6 +699,9 @@ defineOptions({
 }
 
 .fm-hero__text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: #ffffff;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -668,7 +709,7 @@ defineOptions({
   text-decoration-color: rgba(255, 255, 255, 0.56);
   font-size: 0.95rem;
   font-weight: 500;
-  padding: 6px 4px;
+  padding: 6px 8px;
   transition: text-decoration-color 180ms ease, opacity 180ms ease;
 }
 
@@ -684,6 +725,7 @@ defineOptions({
   z-index: 2;
   display: inline-flex;
   align-items: center;
+  min-height: 44px;
   gap: 6px;
   border: 0;
   background: transparent;
@@ -714,6 +756,7 @@ defineOptions({
 /* ===== Âncoras de seção ===== */
 .fm-section-anchor {
   position: relative;
+  scroll-margin-top: 72px;
 }
 
 /* ===== Seção Final / Contato ===== */
@@ -768,6 +811,9 @@ defineOptions({
 }
 
 .fm-contact__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   color: var(--text-primary);
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -775,7 +821,7 @@ defineOptions({
   text-decoration-color: var(--border-color);
   font-size: 0.95rem;
   font-weight: 500;
-  padding: 4px 2px;
+  padding: 4px 6px;
   transition: color 180ms ease, text-decoration-color 180ms ease;
 }
 
@@ -872,6 +918,9 @@ defineOptions({
 }
 
 .fm-footer__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   border: 0;
   background: transparent;
   color: var(--fm-muted);
@@ -924,17 +973,20 @@ defineOptions({
   }
 
   .fm-nav__theme-btn {
-    width: 34px;
-    height: 34px;
+    width: 40px;
+    height: 40px;
   }
 
   .fm-nav__login {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
     font-size: 0.82rem;
     padding: 6px 8px;
   }
 
   .fm-nav__cta {
-    height: 34px;
+    min-height: 40px;
     padding: 0 12px;
     font-size: 0.8rem;
   }
@@ -978,6 +1030,47 @@ defineOptions({
   .fm-footer {
     flex-direction: column;
     align-items: flex-start;
+  }
+}
+
+@media (max-width: 359px) {
+  .fm-nav {
+    padding: 10px 10px;
+  }
+
+  .fm-nav__inner {
+    gap: 6px;
+  }
+
+  .fm-nav__logo {
+    width: 22px;
+    height: 22px;
+  }
+
+  .fm-nav__wordmark {
+    font-size: 0.92rem;
+  }
+
+  .fm-nav__actions {
+    gap: 4px;
+  }
+
+  .fm-nav__theme-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .fm-nav__login {
+    min-height: 36px;
+    font-size: 0.78rem;
+    padding: 6px;
+  }
+
+  .fm-nav__cta {
+    min-height: 36px;
+    height: 36px;
+    padding: 0 10px;
+    font-size: 0.76rem;
   }
 }
 

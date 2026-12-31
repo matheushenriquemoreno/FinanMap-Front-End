@@ -227,7 +227,10 @@ body {
   justify-content: center;
   align-items: center;
   flex-direction: column;
-  height: 100vh;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding: 24px 12px;
+  overflow-y: auto;
   transition: background 0.3s ease;
 }
 
@@ -240,7 +243,8 @@ body {
   background: var(--bg-card);
   padding: 30px;
   border-radius: 10px;
-  width: 450px;
+  width: min(450px, calc(100vw - 24px));
+  max-width: 100%;
   text-align: center;
   box-shadow: 0 0 10px var(--shadow-color);
   transition: background-color 0.3s ease, box-shadow 0.3s ease;
@@ -252,13 +256,14 @@ body {
   }
 
   .logo {
-    width: 180px;
+    width: 150px;
     margin: 10px 0px;
-    margin-top: 60px;
+    margin-top: 24px;
   }
 
   .card-login {
-    width: 370px;
+    width: min(370px, calc(100vw - 24px));
+    padding: 20px 14px;
   }
 }
 
