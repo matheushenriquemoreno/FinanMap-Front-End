@@ -16,10 +16,12 @@ import { clamp, smoothStep, useReducedMotion } from 'src/composables/landing/use
 interface Props {
   isDark: boolean;
   scrollProgress?: number;
+  fadeBottom?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   scrollProgress: 0,
+  fadeBottom: true,
 });
 
 const wrapperRef = ref<HTMLElement | null>(null);
@@ -638,21 +640,23 @@ function render(time: number, dt: number) {
   }
 
   // Transição limpa na borda inferior para a próxima seção
-  ctx.globalCompositeOperation = 'source-over';
-  ctx.globalAlpha = 1;
-  const bottomFadeH = Math.min(height * 0.24, 190);
-  const bottomGrad = ctx.createLinearGradient(0, height - bottomFadeH, 0, height);
-  if (props.isDark) {
-    bottomGrad.addColorStop(0, 'rgba(18, 19, 19, 0)');
-    bottomGrad.addColorStop(0.68, 'rgba(18, 19, 19, 0.72)');
-    bottomGrad.addColorStop(1, 'rgba(18, 19, 19, 1)');
-  } else {
-    bottomGrad.addColorStop(0, 'rgba(13, 27, 62, 0)');
-    bottomGrad.addColorStop(0.7, 'rgba(13, 27, 62, 0.52)');
-    bottomGrad.addColorStop(1, 'rgba(13, 27, 62, 0.88)');
+  if (props.fadeBottom) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.globalAlpha = 1;
+    const bottomFadeH = Math.min(height * 0.24, 190);
+    const bottomGrad = ctx.createLinearGradient(0, height - bottomFadeH, 0, height);
+    if (props.isDark) {
+      bottomGrad.addColorStop(0, 'rgba(18, 19, 19, 0)');
+      bottomGrad.addColorStop(0.68, 'rgba(18, 19, 19, 0.72)');
+      bottomGrad.addColorStop(1, 'rgba(18, 19, 19, 1)');
+    } else {
+      bottomGrad.addColorStop(0, 'rgba(13, 27, 62, 0)');
+      bottomGrad.addColorStop(0.7, 'rgba(13, 27, 62, 0.52)');
+      bottomGrad.addColorStop(1, 'rgba(13, 27, 62, 0.88)');
+    }
+    ctx.fillStyle = bottomGrad;
+    ctx.fillRect(0, height - bottomFadeH, width, bottomFadeH);
   }
-  ctx.fillStyle = bottomGrad;
-  ctx.fillRect(0, height - bottomFadeH, width, bottomFadeH);
 }
 
 function fit() {

@@ -166,11 +166,24 @@ esperar(
   'LandingProductTour.vue deve oferecer controle acessivel de reproducao automatica (Play/Pause) com progresso continuo na barra',
 );
 
-// 5. Links discretos de retorno nas telas de autenticacao
+// 5. Links discretos de retorno e remodelagem visual nas telas de autenticacao
 const loginVue = await read('src/pages/Autenticacao/LoginPage.vue');
 const cadastroVue = await read('src/pages/Autenticacao/CadastroPage.vue');
+const authShellPath = join(root, 'src/components/Autenticacao/AuthShell.vue');
+esperar(existsSync(authShellPath), 'AuthShell.vue deve existir para compartilhar o layout de autenticacao');
+esperar(/AuthShell/.test(loginVue), 'LoginPage.vue deve usar AuthShell');
+esperar(/AuthShell/.test(cadastroVue), 'CadastroPage.vue deve usar AuthShell');
 esperar(/to=["']\/apresentacao["']/.test(loginVue), 'LoginPage.vue deve oferecer retorno discreto para /apresentacao');
 esperar(/to=["']\/apresentacao["']/.test(cadastroVue), 'CadastroPage.vue deve oferecer retorno discreto para /apresentacao');
+if (existsSync(authShellPath)) {
+  const authShellVue = await read('src/components/Autenticacao/AuthShell.vue');
+  esperar(/LandingHeroCanvas/.test(authShellVue), 'AuthShell.vue deve reutilizar LandingHeroCanvas');
+  esperar(/themeStore\.initTheme\(/.test(authShellVue), 'AuthShell.vue deve inicializar o tema via themeStore.initTheme()');
+  esperar(/themeStore\.toggleTheme\(/.test(authShellVue), 'AuthShell.vue deve permitir alternar tema claro/escuro');
+  esperar(/prefers-reduced-motion/.test(authShellVue), 'AuthShell.vue deve respeitar prefers-reduced-motion');
+  esperar(!/href=["']#/.test(authShellVue), 'AuthShell.vue nao deve usar href="#..." (quebra modo hash do Vue Router)');
+  esperar(!/https?:\/\/(cdn\.|fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com|cdnjs\.)/i.test(authShellVue), 'AuthShell.vue nao deve carregar CDN externa (CSP de nginx.conf)');
+}
 
 if (failures.length > 0) {
   console.error('Falha na validacao da landing page:\n');
