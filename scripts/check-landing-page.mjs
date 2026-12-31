@@ -186,6 +186,7 @@ esperar(/to=["']\/apresentacao["']/.test(cadastroVue), 'CadastroPage.vue deve of
 if (existsSync(authShellPath)) {
   const authShellVue = await read('src/components/Autenticacao/AuthShell.vue');
   esperar(/LandingHeroCanvas/.test(authShellVue), 'AuthShell.vue deve reutilizar LandingHeroCanvas');
+  esperar(/:interactive=["']false["']/.test(authShellVue), 'AuthShell.vue deve desativar reacao ao mouse no LandingHeroCanvas');
   esperar(/themeStore\.initTheme\(/.test(authShellVue), 'AuthShell.vue deve inicializar o tema via themeStore.initTheme()');
   esperar(/themeStore\.toggleTheme\(/.test(authShellVue), 'AuthShell.vue deve permitir alternar tema claro/escuro');
   esperar(/prefers-reduced-motion/.test(authShellVue), 'AuthShell.vue deve respeitar prefers-reduced-motion');

@@ -17,11 +17,13 @@ interface Props {
   isDark: boolean;
   scrollProgress?: number;
   fadeBottom?: boolean;
+  interactive?: boolean;
 }
 
 const props = withDefaults(defineProps<Props>(), {
   scrollProgress: 0,
   fadeBottom: true,
+  interactive: true,
 });
 
 const wrapperRef = ref<HTMLElement | null>(null);
@@ -389,9 +391,10 @@ function render(time: number, dt: number) {
   const aspect = width / Math.max(height, 1);
   const cameraZ = 4.2;
 
-  // Foco luminoso e inclinação suave seguindo o cursor
+  // Foco luminoso e inclinação suave seguindo o cursor (quando interativo)
   const now = performance.now();
-  const pointerActive = hasPointer && !(lastTouchAt > 0 && now - lastTouchAt > 1600);
+  const pointerActive =
+    props.interactive && hasPointer && !(lastTouchAt > 0 && now - lastTouchAt > 1600);
   const targetLightX = pointerActive ? pointerNdcX : 0.42 * Math.sin(time * 0.42);
   const targetLightY = pointerActive ? pointerNdcY : 0.24 * Math.cos(time * 0.31);
   const targetYaw = pointerActive ? pointerNdcX * 0.38 : 0.18 * Math.sin(time * 0.34);
@@ -541,7 +544,7 @@ function render(time: number, dt: number) {
     let ndcY = -(worldY * globeRadius * preScale) / (height * 0.5);
 
     let trailBoost = 0;
-    if (!reducedMotion.value && e > 0.25) {
+    if (props.interactive && !reducedMotion.value && e > 0.25) {
       let pushX = 0;
       let pushY = 0;
 
@@ -723,7 +726,7 @@ function syncLoop() {
 }
 
 function updatePointer(event: PointerEvent) {
-  if (reducedMotion.value || !wrapperRef.value) {
+  if (!props.interactive || reducedMotion.value || !wrapperRef.value) {
     return;
   }
 
@@ -776,6 +779,34 @@ function handleVisibilityChange() {
   syncLoop();
 }
 
+function bindPointerListeners() {
+  window.addEventListener('pointermove', updatePointer, { passive: true });
+  window.addEventListener('pointerdown', updatePointer, { passive: true });
+  document.documentElement.addEventListener('pointerleave', handlePointerLeave);
+}
+
+function unbindPointerListeners() {
+  window.removeEventListener('pointermove', updatePointer);
+  window.removeEventListener('pointerdown', updatePointer);
+  document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
+}
+
+watch(
+  () => props.interactive,
+  (isInteractive) => {
+    if (isInteractive) {
+      bindPointerListeners();
+    } else {
+      hasPointer = false;
+      trail.forEach((mark) => {
+        mark.strength = 0;
+        mark.age = 9;
+      });
+      unbindPointerListeners();
+    }
+  },
+);
+
 watch(
   () => [props.isDark, props.scrollProgress],
   () => {
@@ -825,17 +856,15 @@ onMounted(() => {
     syncLoop();
   }
 
-  window.addEventListener('pointermove', updatePointer, { passive: true });
-  window.addEventListener('pointerdown', updatePointer, { passive: true });
-  document.documentElement.addEventListener('pointerleave', handlePointerLeave);
+  if (props.interactive) {
+    bindPointerListeners();
+  }
   document.addEventListener('visibilitychange', handleVisibilityChange);
 });
 
 onUnmounted(() => {
   stopLoop();
-  window.removeEventListener('pointermove', updatePointer);
-  window.removeEventListener('pointerdown', updatePointer);
-  document.documentElement.removeEventListener('pointerleave', handlePointerLeave);
+  unbindPointerListeners();
   document.removeEventListener('visibilitychange', handleVisibilityChange);
   if (resizeObserver) {
     resizeObserver.disconnect();

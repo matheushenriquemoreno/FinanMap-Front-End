@@ -8,7 +8,12 @@
   >
     <!-- Plano de fundo compartilhado com o Hero da Landing Page -->
     <div class="fm-auth__bg" aria-hidden="true">
-      <LandingHeroCanvas :is-dark="themeStore.isDark" :scroll-progress="0" :fade-bottom="false" />
+      <LandingHeroCanvas
+        :is-dark="themeStore.isDark"
+        :scroll-progress="0"
+        :fade-bottom="false"
+        :interactive="false"
+      />
       <div class="fm-auth__scrim" />
     </div>
 
