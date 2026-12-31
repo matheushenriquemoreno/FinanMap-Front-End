@@ -6,7 +6,7 @@
       loader.classList.add('fade-out');
       setTimeout(function () {
         loader.remove();
-      }, 500);
+      }, 460);
     }
   }
 

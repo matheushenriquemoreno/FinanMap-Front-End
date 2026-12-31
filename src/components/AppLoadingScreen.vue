@@ -1,328 +1,335 @@
 <template>
-  <Transition name="loading-fade">
-    <div v-if="visible" class="app-loading-screen">
-      <!-- Animated background particles -->
-      <div class="loading-particles">
-        <span v-for="i in 20" :key="i" class="particle" :style="particleStyle(i)"></span>
-      </div>
+  <Transition name="fm-loader-fade">
+    <div
+      v-if="visible"
+      class="fm-loader"
+      :class="themeStore.isDark ? 'fm-loader--dark' : 'fm-loader--light'"
+      role="status"
+      aria-live="polite"
+      aria-label="Preparando seu ambiente no FinanMap"
+    >
+      <div class="fm-loader__halo" aria-hidden="true" />
 
-      <!-- Main content -->
-      <div class="loading-content">
-        <!-- Logo with pulse animation -->
-        <div class="loading-logo-wrapper">
-          <div class="loading-logo-glow"></div>
-          <img
-            src="/favicon.ico"
-            alt="FinanMap"
-            class="loading-logo"
-          />
-        </div>
+      <div class="fm-loader__inner">
+        <div class="fm-loader__emblem" aria-hidden="true">
+          <!-- Trilha orbital externa sutil + arco luminoso -->
+          <svg class="fm-loader__orbit fm-loader__orbit--outer" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="56" stroke="rgba(255,255,255,0.09)" stroke-width="1" />
+            <circle
+              cx="60"
+              cy="60"
+              r="56"
+              stroke="url(#fmLoaderOrbitOuter)"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-dasharray="84 268"
+            />
+            <circle cx="116" cy="60" r="2.8" fill="#31ccec" transform="rotate(86 60 60)" />
+            <defs>
+              <linearGradient
+                id="fmLoaderOrbitOuter"
+                x1="116"
+                y1="60"
+                x2="60"
+                y2="116"
+                gradientUnits="userSpaceOnUse"
+              >
+                <stop offset="0%" stop-color="rgba(76, 68, 231, 0.15)" />
+                <stop offset="55%" stop-color="#7c8cff" />
+                <stop offset="100%" stop-color="#31ccec" />
+              </linearGradient>
+            </defs>
+          </svg>
 
-        <!-- App name -->
-        <h1 class="loading-title">FinanMap</h1>
-        <p class="loading-subtitle">Gerenciamento Financeiro Inteligente</p>
+          <!-- Trilha interna em contra-rotação discreta -->
+          <svg class="fm-loader__orbit fm-loader__orbit--inner" viewBox="0 0 120 120" fill="none">
+            <circle
+              cx="60"
+              cy="60"
+              r="44"
+              stroke="rgba(124,140,255,0.22)"
+              stroke-width="1"
+              stroke-dasharray="3 7"
+            />
+          </svg>
 
-        <!-- Modern spinner -->
-        <div class="loading-spinner-container">
-          <div class="loading-spinner">
-            <div class="spinner-ring spinner-ring-1"></div>
-            <div class="spinner-ring spinner-ring-2"></div>
-            <div class="spinner-ring spinner-ring-3"></div>
+          <div class="fm-loader__chip">
+            <img :src="logo" alt="FinanMap" class="fm-loader__logo" />
           </div>
         </div>
 
-        <!-- Loading text with dots animation -->
-        <p class="loading-text">
-          Preparando seu ambiente
-          <span class="loading-dots">
-            <span class="dot">.</span>
-            <span class="dot">.</span>
-            <span class="dot">.</span>
-          </span>
-        </p>
+        <p class="fm-loader__title">FinanMap</p>
+
+        <div class="fm-loader__bar" aria-hidden="true">
+          <span class="fm-loader__bar-fill" />
+        </div>
+
+        <p class="fm-loader__status">Preparando seu ambiente</p>
       </div>
     </div>
   </Transition>
 </template>
 
 <script setup lang="ts">
+import { onMounted } from 'vue';
+import logo from 'src/assets/logo-sem-fundo-menor.png';
+import { useThemeStore } from 'src/stores/theme-store';
+
 defineProps<{
   visible: boolean;
 }>();
 
-function particleStyle(index: number) {
-  const size = 2 + Math.random() * 4;
-  const left = Math.random() * 100;
-  const delay = Math.random() * 6;
-  const duration = 6 + Math.random() * 8;
-  const opacity = 0.1 + Math.random() * 0.3;
+const themeStore = useThemeStore();
 
-  return {
-    width: `${size}px`,
-    height: `${size}px`,
-    left: `${left}%`,
-    animationDelay: `${delay}s`,
-    animationDuration: `${duration}s`,
-    opacity: opacity,
-  };
-}
+onMounted(() => {
+  themeStore.initTheme();
+});
 </script>
 
 <style scoped>
-.app-loading-screen {
+.fm-loader {
+  --fm-l-bg: linear-gradient(155deg, #001f3f 0%, #0d1b3e 48%, #16225a 100%);
+  --fm-l-halo: radial-gradient(
+    ellipse 54% 50% at 50% 48%,
+    rgba(76, 68, 231, 0.28) 0%,
+    rgba(49, 204, 236, 0.08) 44%,
+    rgba(0, 31, 63, 0) 76%
+  );
+  --fm-l-chip-bg: rgba(255, 255, 255, 0.08);
+  --fm-l-chip-border: rgba(255, 255, 255, 0.16);
+  --fm-l-chip-shadow: 0 22px 54px -18px rgba(2, 8, 28, 0.72);
+  --fm-l-track: rgba(255, 255, 255, 0.14);
+  --fm-l-muted: rgba(226, 232, 240, 0.68);
+
   position: fixed;
   inset: 0;
   z-index: 99999;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #0a0e27 0%, #1a1040 35%, #0d1b3e 65%, #06071a 100%);
+  background: var(--fm-l-bg);
   overflow: hidden;
+  font-family: 'Roboto', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-/* ===== Particles ===== */
-.loading-particles {
+.fm-loader--dark {
+  --fm-l-bg: linear-gradient(160deg, #0b1026 0%, #0d111b 52%, #121313 100%);
+  --fm-l-halo: radial-gradient(
+    ellipse 54% 50% at 50% 48%,
+    rgba(76, 68, 231, 0.22) 0%,
+    rgba(38, 166, 154, 0.08) 44%,
+    rgba(18, 19, 19, 0) 76%
+  );
+  --fm-l-chip-bg: rgba(255, 255, 255, 0.055);
+  --fm-l-chip-border: rgba(255, 255, 255, 0.13);
+  --fm-l-muted: rgba(203, 213, 225, 0.62);
+}
+
+/* Textura editorial discreta, igual à Landing Page e AuthShell */
+.fm-loader::after {
+  content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
+  opacity: 0.028;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.7'/%3E%3C/svg%3E");
 }
 
-.particle {
+.fm-loader__halo {
   position: absolute;
-  bottom: -10px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(77, 120, 255, 0.8), rgba(130, 80, 255, 0.4));
-  animation: floatUp linear infinite;
+  inset: 0;
+  pointer-events: none;
+  background: var(--fm-l-halo);
 }
 
-@keyframes floatUp {
-  0% {
-    transform: translateY(0) scale(1);
-    opacity: 0;
-  }
-  10% {
-    opacity: 0.4;
-  }
-  90% {
-    opacity: 0.1;
-  }
-  100% {
-    transform: translateY(-100vh) scale(0.3);
-    opacity: 0;
-  }
-}
-
-/* ===== Content ===== */
-.loading-content {
+.fm-loader__inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  position: relative;
-  z-index: 1;
-  animation: contentFadeIn 0.8s ease-out;
+  animation: fmLoaderEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes contentFadeIn {
+.fm-loader__emblem {
+  position: relative;
+  width: 120px;
+  height: 120px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 18px;
+}
+
+.fm-loader__orbit {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-origin: 50% 50%;
+}
+
+.fm-loader__orbit--outer {
+  animation: fmLoaderSpin 2.6s linear infinite;
+}
+
+.fm-loader__orbit--inner {
+  animation: fmLoaderSpin 14s linear infinite reverse;
+}
+
+.fm-loader__chip {
+  position: relative;
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  display: grid;
+  place-items: center;
+  background: var(--fm-l-chip-bg);
+  border: 1px solid var(--fm-l-chip-border);
+  box-shadow: var(--fm-l-chip-shadow);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  animation: fmLoaderBreathe 2.8s ease-in-out infinite;
+}
+
+.fm-loader__logo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.fm-loader__title {
+  margin: 0;
+  font-size: 1.55rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #f8fafc;
+  line-height: 1.15;
+}
+
+.fm-loader__bar {
+  position: relative;
+  width: 144px;
+  height: 2px;
+  margin-top: 22px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--fm-l-track);
+}
+
+.fm-loader__bar-fill {
+  position: absolute;
+  inset: 0;
+  width: 44%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #7c8cff, #31ccec, transparent);
+  animation: fmLoaderSweep 1.45s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+}
+
+.fm-loader__status {
+  margin: 12px 0 0;
+  font-size: 0.84rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: var(--fm-l-muted);
+}
+
+@keyframes fmLoaderEnter {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(10px) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
-/* ===== Logo ===== */
-.loading-logo-wrapper {
-  position: relative;
-  width: 88px;
-  height: 88px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  margin-bottom: 8px;
-}
-
-.loading-logo-glow {
-  position: absolute;
-  inset: -12px;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(77, 120, 255, 0.3) 0%, transparent 70%);
-  animation: logoGlow 2.5s ease-in-out infinite;
-}
-
-@keyframes logoGlow {
-  0%, 100% {
-    transform: scale(1);
-    opacity: 0.5;
-  }
-  50% {
-    transform: scale(1.2);
-    opacity: 1;
-  }
-}
-
-.loading-logo {
-  width: 72px;
-  height: 72px;
-  border-radius: 16px;
-  object-fit: contain;
-  filter: drop-shadow(0 0 20px rgba(77, 120, 255, 0.4));
-  animation: logoPulse 2.5s ease-in-out infinite;
-}
-
-@keyframes logoPulse {
-  0%, 100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.05);
-  }
-}
-
-/* ===== Typography ===== */
-.loading-title {
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  background: linear-gradient(135deg, #ffffff 0%, #a8b4ff 50%, #7c8cff 100%);
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  margin: 0;
-  line-height: 1.2;
-}
-
-.loading-subtitle {
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  font-size: 0.9rem;
-  color: rgba(168, 180, 255, 0.6);
-  margin: 0 0 24px 0;
-  font-weight: 400;
-  letter-spacing: 0.04em;
-}
-
-/* ===== Spinner ===== */
-.loading-spinner-container {
-  width: 56px;
-  height: 56px;
-  position: relative;
-  margin: 8px 0;
-}
-
-.loading-spinner {
-  width: 100%;
-  height: 100%;
-  position: relative;
-}
-
-.spinner-ring {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 2.5px solid transparent;
-}
-
-.spinner-ring-1 {
-  border-top-color: #4d78ff;
-  animation: spinRing 1.2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-}
-
-.spinner-ring-2 {
-  inset: 5px;
-  border-right-color: #8250ff;
-  animation: spinRing 1.6s cubic-bezier(0.5, 0, 0.5, 1) infinite reverse;
-}
-
-.spinner-ring-3 {
-  inset: 10px;
-  border-bottom-color: #5c9aff;
-  animation: spinRing 2s cubic-bezier(0.5, 0, 0.5, 1) infinite;
-}
-
-@keyframes spinRing {
-  0% {
-    transform: rotate(0deg);
-  }
-  100% {
+@keyframes fmLoaderSpin {
+  to {
     transform: rotate(360deg);
   }
 }
 
-/* ===== Loading text ===== */
-.loading-text {
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
-  font-size: 0.85rem;
-  color: rgba(168, 180, 255, 0.5);
-  margin: 8px 0 0 0;
-  font-weight: 400;
-}
-
-.loading-dots {
-  display: inline-flex;
-  gap: 1px;
-}
-
-.loading-dots .dot {
-  animation: dotBounce 1.4s ease-in-out infinite;
-}
-
-.loading-dots .dot:nth-child(1) {
-  animation-delay: 0s;
-}
-.loading-dots .dot:nth-child(2) {
-  animation-delay: 0.2s;
-}
-.loading-dots .dot:nth-child(3) {
-  animation-delay: 0.4s;
-}
-
-@keyframes dotBounce {
-  0%, 60%, 100% {
-    opacity: 0.3;
-    transform: translateY(0);
+@keyframes fmLoaderBreathe {
+  0%,
+  100% {
+    transform: scale(1);
   }
-  30% {
-    opacity: 1;
-    transform: translateY(-3px);
+  50% {
+    transform: scale(1.03);
   }
 }
 
-/* ===== Fade transition ===== */
-.loading-fade-enter-active {
-  transition: opacity 0.3s ease;
+@keyframes fmLoaderSweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(340%);
+  }
 }
 
-.loading-fade-leave-active {
-  transition: opacity 0.6s ease;
+.fm-loader-fade-enter-active {
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.loading-fade-enter-from,
-.loading-fade-leave-to {
+.fm-loader-fade-leave-active {
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.fm-loader-fade-enter-from,
+.fm-loader-fade-leave-to {
   opacity: 0;
 }
 
-/* ===== Responsive ===== */
+.fm-loader-fade-leave-to {
+  transform: scale(1.015);
+}
+
 @media (max-width: 480px) {
-  .loading-logo-wrapper {
-    width: 72px;
-    height: 72px;
+  .fm-loader__emblem {
+    width: 104px;
+    height: 104px;
   }
 
-  .loading-logo {
-    width: 56px;
-    height: 56px;
+  .fm-loader__chip {
+    width: 60px;
+    height: 60px;
+    border-radius: 17px;
   }
 
-  .loading-title {
-    font-size: 1.6rem;
+  .fm-loader__logo {
+    width: 34px;
+    height: 34px;
   }
 
-  .loading-subtitle {
-    font-size: 0.8rem;
+  .fm-loader__title {
+    font-size: 1.38rem;
+  }
+
+  .fm-loader__bar {
+    width: 128px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fm-loader__inner,
+  .fm-loader__orbit--outer,
+  .fm-loader__orbit--inner,
+  .fm-loader__chip,
+  .fm-loader__bar-fill,
+  .fm-loader-fade-enter-active,
+  .fm-loader-fade-leave-active {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .fm-loader__bar-fill {
+    width: 60%;
+    transform: translateX(33%);
   }
 }
 </style>
