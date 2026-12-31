@@ -128,6 +128,55 @@ export function calcularResumoPagamentoDespesas(despesas) {
 }
 
 /**
+ * Calcula quantitativos e valores das despesas filhas de uma agrupadora.
+ * Quando a agrupadora está paga, todas as filhas aparecem como pagas visualmente.
+ * @param {Array<{ valor?: number, paga?: boolean }>} [despesasFilhas]
+ * @param {boolean} [agrupadoraPaga]
+ * @returns {{
+ *   total: number,
+ *   pagas: number,
+ *   pendentes: number,
+ *   percentualPagas: number,
+ *   valorTotal: number,
+ *   valorPago: number,
+ *   valorPendente: number,
+ * }}
+ */
+export function calcularResumoDespesasAgrupadas(despesasFilhas, agrupadoraPaga = false) {
+  const filhas = Array.isArray(despesasFilhas) ? despesasFilhas : [];
+
+  let pagas = 0;
+  let valorTotal = 0;
+  let valorPago = 0;
+
+  for (const filha of filhas) {
+    const valor = Number(filha?.valor) || 0;
+    const estaPagaVisual = filha?.paga === true || agrupadoraPaga === true;
+
+    valorTotal += valor;
+    if (estaPagaVisual) {
+      pagas += 1;
+      valorPago += valor;
+    }
+  }
+
+  const total = filhas.length;
+  const pendentes = total - pagas;
+  const valorPendente = Math.max(0, valorTotal - valorPago);
+  const percentualPagas = total > 0 ? Math.round((pagas / total) * 100) : 0;
+
+  return {
+    total,
+    pagas,
+    pendentes,
+    percentualPagas,
+    valorTotal,
+    valorPago,
+    valorPendente,
+  };
+}
+
+/**
  * Filtra as despesas principais por status de pagamento e texto de busca (descrição/categoria).
  * @template T
  * @param {T[]} despesas

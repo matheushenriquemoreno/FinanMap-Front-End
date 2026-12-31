@@ -151,6 +151,20 @@
   <q-td key="acoes" class="text-center">
     <section class="q-gutter-sm" v-if="$q.screen.gt.xs && podeEditar">
       <q-btn
+        v-if="propsLocal.row.ehDespesaAgrupadora"
+        style="font-size: 11px"
+        round
+        size="sm"
+        color="secondary"
+        icon="list_alt"
+        aria-label="Ver despesas agrupadas"
+        @click="visualizarAgrupadas"
+      >
+        <q-tooltip transition-show="scale" transition-hide="scale" class="bg-secondary"
+          >Ver despesas agrupadas</q-tooltip
+        >
+      </q-btn>
+      <q-btn
         style="font-size: 11px"
         round
         size="sm"
@@ -193,6 +207,18 @@
     <section class="q-gutter-sm" v-else-if="!$q.screen.gt.xs && podeEditar">
       <q-btn-dropdown round dense color="primary">
         <q-list bordered separator>
+          <q-item
+            v-if="propsLocal.row.ehDespesaAgrupadora"
+            clickable
+            v-ripple
+            v-close-popup
+            @click="visualizarAgrupadas"
+          >
+            <q-item-section class="text-weight-medium">Ver despesas agrupadas</q-item-section>
+            <q-item-section avatar>
+              <q-icon size="md" color="secondary" name="list_alt" />
+            </q-item-section>
+          </q-item>
           <q-item clickable v-ripple v-close-popup @click="editarDespesa">
             <q-item-section class="text-weight-medium">Editar</q-item-section>
             <q-item-section avatar>
@@ -227,7 +253,22 @@
         </q-list>
       </q-btn-dropdown>
     </section>
-    <div v-else class="text-grey-6 text-caption">Somente leitura</div>
+    <div v-else class="acoes-somente-leitura">
+      <span class="text-grey-6 text-caption">Somente leitura</span>
+      <q-btn
+        v-if="propsLocal.row.ehDespesaAgrupadora"
+        flat
+        round
+        dense
+        size="sm"
+        color="primary"
+        icon="list_alt"
+        aria-label="Ver despesas agrupadas"
+        @click="visualizarAgrupadas"
+      >
+        <q-tooltip>Ver despesas agrupadas</q-tooltip>
+      </q-btn>
+    </div>
   </q-td>
 </template>
 
@@ -325,6 +366,7 @@ const emit = defineEmits<{
   (e: 'excluir', id: string): void;
   (e: 'alterarValor', id: string, valor: number): void;
   (e: 'expandir', id: string, expand: boolean): void;
+  (e: 'visualizarAgrupadas', despesa: DespesaResult): void;
   (e: 'alternarPaga', despesa: DespesaResult): void;
   (e: 'update:modelValue', value: any): void;
 }>();
@@ -394,6 +436,10 @@ function onToque(event: TouchEvent) {
 function onExpandClick() {
   propsLocal.value.expand = !propsLocal.value.expand;
   emit('expandir', props.props.row.id, propsLocal.value.expand);
+}
+
+function visualizarAgrupadas() {
+  emit('visualizarAgrupadas', props.props.row);
 }
 </script>
 
@@ -496,5 +542,12 @@ function onExpandClick() {
 
 .despesa-valor--paga {
   color: var(--despesa-paga-valor);
+}
+
+.acoes-somente-leitura {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
 }
 </style>
