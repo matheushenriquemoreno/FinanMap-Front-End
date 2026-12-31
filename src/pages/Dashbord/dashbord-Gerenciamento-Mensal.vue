@@ -21,15 +21,8 @@
         </div>
       </div>
 
-      <!-- Trend Line Chart (full width) -->
-      <div class="row q-col-gutter-md q-mb-lg dashboard-section dashboard-section--delay-3">
-        <div class="col-12">
-          <DashboardTrendLineChart />
-        </div>
-      </div>
-
       <!-- Category Radial + Donut -->
-      <div class="row q-col-gutter-md q-mb-lg dashboard-section dashboard-section--delay-4 items-stretch">
+      <div class="row q-col-gutter-md q-mb-lg dashboard-section dashboard-section--delay-3 items-stretch">
         <div class="col-12 col-lg-6">
           <DashboardCategoryChart />
         </div>
@@ -38,10 +31,10 @@
         </div>
       </div>
 
-      <!-- Period Chart (full width) -->
-      <div class="row q-col-gutter-md q-mb-lg dashboard-section dashboard-section--delay-5">
+      <!-- Trend Line / Stacked Bar Chart (full width) -->
+      <div class="row q-col-gutter-md q-mb-lg dashboard-section dashboard-section--delay-4">
         <div class="col-12">
-          <DashboardPeriodChart />
+          <DashboardTrendLineChart />
         </div>
       </div>
     </div>
@@ -55,7 +48,6 @@ import SectionFiltrarPeriodo from 'src/components/Dashbord/SectionFiltrarPeriodo
 import DashboardSummaryCards from 'src/components/Dashbord/DashboardSummaryCards.vue';
 import DashboardCategoryChart from 'src/components/Dashbord/DashboardCategoryChart.vue';
 import DashboardCategoryDistributionChart from 'src/components/Dashbord/DashboardCategoryDistributionChart.vue';
-import DashboardPeriodChart from 'src/components/Dashbord/DashboardPeriodChart.vue';
 // Novos componentes
 import DashboardBalanceCard from 'src/components/Dashbord/DashboardBalanceCard.vue';
 import DashboardTrendLineChart from 'src/components/Dashbord/DashboardTrendLineChart.vue';
@@ -162,9 +154,6 @@ void dashboardStore.carregarResumo(true);
 }
 .dashboard-section--delay-4 {
   animation-delay: 320ms;
-}
-.dashboard-section--delay-5 {
-  animation-delay: 400ms;
 }
 
 @keyframes dashReveal {
