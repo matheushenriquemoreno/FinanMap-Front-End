@@ -1,60 +1,68 @@
 <template>
-  <div class="container-login">
-    <img :src="logo" class="logo" />
-
-    <div class="card-login">
-      <div class="q-pa-md text-center">
-        <div class="text-h5 text-weight-bolder q-mb-md">Seja bem vindo!</div>
-        <div class="text-body1 text-weight-regular q-mb-lg">Para login digite seu e-mail</div>
-        <q-form @submit="handleLogin">
-          <q-input
-            filled
-            v-model.trim="email"
-            type="text"
-            placeholder="E-mail"
-            lazy-rules
-            dense
-            :rules="[(val) => (val && val.length > 0) || 'E-mail obrigatório']"
-          />
-
-          <div class="q-mt-xs">
-            <q-btn
-              :loading="authService.loading.value"
-              class="button-entrar"
-              color="primary"
-              type="submit"
-            >
-              Entrar
-              <template v-slot:loading>
-                <q-spinner class="on-left" :thickness="5" />
-              </template>
-            </q-btn>
-          </div>
-          <div class="q-gutter-xs q-mt-md">
-            <q-btn flat color="primary" to="/register" dense no-caps style="cursor: pointer">
-              Não tem uma conta? Cadastre-se
-            </q-btn>
-          </div>
-          <div class="q-mt-sm">
-            <q-btn
-              flat
-              dense
-              no-caps
-              :color="$q.dark.isActive ? 'grey-4' : 'grey-7'"
-              to="/apresentacao"
-              icon="arrow_back"
-              label="Conhecer o FinanMap"
-            />
-          </div>
-        </q-form>
+  <AuthShell
+    heading-id="fm-login-title"
+    title="Bem-vindo de volta"
+    subtitle="Digite seu e-mail para receber o código de entrada."
+    security-note="Acesso sem senha · Código único por e-mail"
+  >
+    <q-form @submit="handleLogin" class="fm-auth-form">
+      <div class="fm-auth-field">
+        <label for="login-email" class="fm-auth-label">E-mail</label>
+        <q-input
+          for="login-email"
+          v-model.trim="email"
+          class="fm-auth-input"
+          outlined
+          dense
+          hide-bottom-space
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          placeholder="voce@exemplo.com"
+          lazy-rules
+          :rules="[(val) => (val && val.length > 0) || 'E-mail obrigatório']"
+        >
+          <template #prepend>
+            <q-icon name="mail_outline" size="19px" />
+          </template>
+        </q-input>
       </div>
+
+      <q-btn
+        :loading="authService.loading.value"
+        class="fm-auth-submit"
+        unelevated
+        no-caps
+        type="submit"
+      >
+        <span>Entrar</span>
+        <q-icon name="arrow_forward" size="18px" />
+        <template #loading>
+          <q-spinner size="20px" :thickness="4" />
+        </template>
+      </q-btn>
+    </q-form>
+
+    <div class="fm-auth-divider" aria-hidden="true" />
+
+    <div class="fm-auth-switch">
+      <span>Não tem uma conta?</span>
+      <router-link to="/register" class="fm-auth-switch__link">Cadastre-se</router-link>
     </div>
-  </div>
+
+    <template #footer>
+      <router-link to="/apresentacao" class="fm-auth-back">
+        <q-icon name="arrow_back" size="16px" />
+        <span>Conhecer o FinanMap</span>
+      </router-link>
+    </template>
+  </AuthShell>
 </template>
+
 <script setup lang="ts">
-import logo from 'src/assets/logo-sem-fundo-menor.png';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import AuthShell from 'src/components/Autenticacao/AuthShell.vue';
 import { useEmailStore } from 'src/stores/UserEmail-Store';
 import { obterAuthService } from 'src/services/AuthService';
 import { notificar } from 'src/helpers/Notificacao';
@@ -71,13 +79,3 @@ const handleLogin = async () => {
   await router.push('/verify');
 };
 </script>
-
-<style scoped>
-/*Criar media query para telas menores */
-
-.button-entrar {
-  width: 90%;
-  border-radius: 10px;
-  font-size: medium;
-}
-</style>

@@ -1,72 +1,90 @@
 <template>
-  <div class="container-login">
-    <img :src="logo" class="logo" />
-
-    <div class="card-login">
-      <div class="q-pa-md text-center">
-        <div class="text-h4 text-weight-bolder q-mb-md">Criar nova conta</div>
-
-        <q-form @submit="handleRegister" class="q-gutter-xs">
-          <q-input
-            filled
-            v-model.trim="name"
-            placeholder="Digite seu nome"
-            lazy-rules
-            dense
-            :rules="[(val) => (val && val.length > 0) || 'Nome obrigatório']"
-          />
-
-          <q-input
-            filled
-            v-model.trim="email"
-            type="text"
-            placeholder="Digite seu e-mail"
-            lazy-rules
-            dense
-            :rules="[(val) => (val && val.length > 0) || 'E-mail obrigatório']"
-          />
-
-          <div class="q-gutter-xs q-mt-sm">
-            <q-btn
-              :loading="authService.loading.value"
-              class="rou"
-              color="primary"
-              type="submit"
-              size="md"
-              style="width: 280px; border-radius: 10px; font-size: medium"
-            >
-              Cadastrar
-              <template v-slot:loading>
-                <q-spinner class="on-left" :thickness="5" />
-              </template>
-            </q-btn>
-          </div>
-          <div class="q-gutter-xs q-mt-md">
-            <q-btn flat color="primary" to="/login" dense no-caps>
-              Já tem uma conta? Entre aqui
-            </q-btn>
-          </div>
-          <div class="q-mt-sm">
-            <q-btn
-              flat
-              dense
-              no-caps
-              :color="$q.dark.isActive ? 'grey-4' : 'grey-7'"
-              to="/apresentacao"
-              icon="arrow_back"
-              label="Conhecer o FinanMap"
-            />
-          </div>
-        </q-form>
+  <AuthShell
+    heading-id="fm-register-title"
+    eyebrow="Cadastro rápido"
+    title="Criar nova conta"
+    subtitle="Sem senhas para decorar. Comece em segundos."
+    security-note="Acesso confirmado por código no e-mail"
+  >
+    <q-form @submit="handleRegister" class="fm-auth-form">
+      <div class="fm-auth-field">
+        <label for="register-name" class="fm-auth-label">Nome</label>
+        <q-input
+          for="register-name"
+          v-model.trim="name"
+          class="fm-auth-input"
+          outlined
+          dense
+          hide-bottom-space
+          type="text"
+          autocomplete="name"
+          placeholder="Como deseja ser chamado"
+          lazy-rules
+          :rules="[(val) => (val && val.length > 0) || 'Nome obrigatório']"
+        >
+          <template #prepend>
+            <q-icon name="person_outline" size="19px" />
+          </template>
+        </q-input>
       </div>
+
+      <div class="fm-auth-field">
+        <label for="register-email" class="fm-auth-label">E-mail</label>
+        <q-input
+          for="register-email"
+          v-model.trim="email"
+          class="fm-auth-input"
+          outlined
+          dense
+          hide-bottom-space
+          type="email"
+          inputmode="email"
+          autocomplete="email"
+          placeholder="voce@exemplo.com"
+          lazy-rules
+          :rules="[(val) => (val && val.length > 0) || 'E-mail obrigatório']"
+        >
+          <template #prepend>
+            <q-icon name="mail_outline" size="19px" />
+          </template>
+        </q-input>
+      </div>
+
+      <q-btn
+        :loading="authService.loading.value"
+        class="fm-auth-submit"
+        unelevated
+        no-caps
+        type="submit"
+      >
+        <span>Criar conta</span>
+        <q-icon name="arrow_forward" size="18px" />
+        <template #loading>
+          <q-spinner size="20px" :thickness="4" />
+        </template>
+      </q-btn>
+    </q-form>
+
+    <div class="fm-auth-divider" aria-hidden="true" />
+
+    <div class="fm-auth-switch">
+      <span>Já tem uma conta?</span>
+      <router-link to="/login" class="fm-auth-switch__link">Entrar agora</router-link>
     </div>
-  </div>
+
+    <template #footer>
+      <router-link to="/apresentacao" class="fm-auth-back">
+        <q-icon name="arrow_back" size="16px" />
+        <span>Conhecer o FinanMap</span>
+      </router-link>
+    </template>
+  </AuthShell>
 </template>
 
 <script setup lang="ts">
-import logo from 'src/assets/logo-sem-fundo-menor.png';
 import { ref } from 'vue';
 import { useRouter } from 'vue-router';
+import AuthShell from 'src/components/Autenticacao/AuthShell.vue';
 import { useEmailStore } from 'src/stores/UserEmail-Store';
 import { obterAuthService } from 'src/services/AuthService';
 
@@ -86,12 +104,3 @@ const handleRegister = async () => {
   }
 };
 </script>
-
-<style scoped>
-.container {
-  display: flex;
-  justify-content: center; /* Centraliza horizontalmente */
-  align-items: center; /* Centraliza verticalmente */
-  height: 100vh; /* Faz o container ocupar toda a altura da tela */
-}
-</style>

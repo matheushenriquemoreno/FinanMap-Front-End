@@ -268,13 +268,16 @@
             <button
               v-for="(act, idx) in ACTS"
               :key="act.id"
+              :ref="(el) => setDesktopTabRef(el, idx)"
               type="button"
               role="tab"
               class="fm-tour__scrubber-step"
               :class="{ 'is-active': idx === activeIndex, 'is-passed': idx < activeIndex }"
               :aria-selected="idx === activeIndex"
+              :tabindex="idx === activeIndex ? 0 : -1"
               :aria-label="`Ato ${idx + 1}: ${act.label}`"
               @click="handleSelectAct(idx)"
+              @keydown="onTablistKeydown($event, idx, false)"
             >
               <span
                 v-if="isAutoPlaying && idx === autoPlayActIndex"
@@ -290,7 +293,7 @@
       </div>
     </div>
 
-    <!-- ===== MODO COMPACTO (Mobile <= 900px OU prefers-reduced-motion: reduce) ===== -->
+    <!-- ===== MODO COMPACTO (Mobile/Tablet <= 1080px OU prefers-reduced-motion: reduce) ===== -->
     <div v-else class="fm-tour__compact">
       <header class="fm-tour__compact-header">
         <div class="fm-tour__eyebrow">
@@ -308,13 +311,18 @@
         <div class="fm-tour__pills" role="tablist" aria-label="Módulos do FinanMap">
           <button
             v-for="(act, idx) in ACTS"
+            :id="`fm-tour-compact-tab-${act.id}`"
             :key="act.id"
+            :ref="(el) => setPillRef(el, idx)"
             type="button"
             role="tab"
             class="fm-tour__pill"
             :class="{ 'is-active': idx === compactIndex }"
             :aria-selected="idx === compactIndex"
+            :aria-controls="'fm-tour-compact-panel'"
+            :tabindex="idx === compactIndex ? 0 : -1"
             @click="selectCompactAct(idx)"
+            @keydown="onTablistKeydown($event, idx, true)"
           >
             <q-icon :name="act.icon" size="16px" />
             <span>{{ act.shortLabel }}</span>
@@ -322,59 +330,74 @@
         </div>
       </div>
 
-      <!-- Frame do print real nítido em 16:10 (sem callouts espremidos) -->
-      <div class="fm-tour__compact-browser">
-        <div class="fm-tour__browser-bar fm-tour__browser-bar--compact" aria-hidden="true">
-          <span class="fm-tour__traffic">
-            <i class="fm-tour__dot fm-tour__dot--red" />
-            <i class="fm-tour__dot fm-tour__dot--yellow" />
-            <i class="fm-tour__dot fm-tour__dot--green" />
-          </span>
-          <span class="fm-tour__browser-label">
-            <q-icon :name="compactAct.icon" size="13px" />
-            <span>FinanMap · {{ compactAct.label }}</span>
-          </span>
-          <span class="fm-tour__compact-counter">{{ compactFormattedIndex }} / {{ formattedTotal }}</span>
-        </div>
+      <!-- Região de anúncio para leitores de tela (apenas navegação manual) -->
+      <span class="fm-sr-only" aria-live="polite">{{ anuncioCompacto }}</span>
 
-        <div class="fm-tour__compact-viewport">
+      <!-- Painel do módulo ativo -->
+      <div
+        id="fm-tour-compact-panel"
+        role="tabpanel"
+        :aria-labelledby="`fm-tour-compact-tab-${compactAct.id}`"
+        class="fm-tour__compact-panel"
+      >
+        <!-- Frame do print real nítido em 16:10 (sem callouts espremidos) -->
+        <div class="fm-tour__compact-browser">
+          <div class="fm-tour__browser-bar fm-tour__browser-bar--compact" aria-hidden="true">
+            <span class="fm-tour__traffic">
+              <i class="fm-tour__dot fm-tour__dot--red" />
+              <i class="fm-tour__dot fm-tour__dot--yellow" />
+              <i class="fm-tour__dot fm-tour__dot--green" />
+            </span>
+            <span class="fm-tour__browser-label">
+              <q-icon :name="compactAct.icon" size="13px" />
+              <span>FinanMap · {{ compactAct.label }}</span>
+            </span>
+            <span class="fm-tour__compact-counter">{{ compactFormattedIndex }} / {{ formattedTotal }}</span>
+          </div>
+
+          <div :key="compactAct.id" class="fm-tour__compact-viewport">
+            <img
+              :src="compactAct.lightImg"
+              :alt="`Tela ${compactAct.label} do FinanMap em tema claro`"
+              class="fm-tour__img"
+              :class="{ 'is-visible': !isDark }"
+              width="2880"
+              height="1800"
+              decoding="async"
+              draggable="false"
+            />
+            <img
+              :src="compactAct.darkImg"
+              :alt="`Tela ${compactAct.label} do FinanMap em tema escuro`"
+              class="fm-tour__img"
+              :class="{ 'is-visible': isDark }"
+              width="2880"
+              height="1800"
+              decoding="async"
+              draggable="false"
+            />
+          </div>
+
+          <!-- Barra contínua de progresso do modo compacto -->
           <div
-            v-if="isAutoPlaying"
-            class="fm-tour__autoplay-bar"
+            class="fm-tour__compact-scrubber"
+            :class="{ 'is-autoplaying': isAutoPlaying }"
             aria-hidden="true"
-            :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
-          />
-          <img
-            :src="compactAct.lightImg"
-            :alt="`Tela ${compactAct.label} do FinanMap em tema claro`"
-            class="fm-tour__img"
-            :class="{ 'is-visible': !isDark }"
-            width="2880"
-            height="1800"
-            decoding="async"
-            draggable="false"
-          />
-          <img
-            :src="compactAct.darkImg"
-            :alt="`Tela ${compactAct.label} do FinanMap em tema escuro`"
-            class="fm-tour__img"
-            :class="{ 'is-visible': isDark }"
-            width="2880"
-            height="1800"
-            decoding="async"
-            draggable="false"
-          />
+          >
+            <div
+              class="fm-tour__compact-scrubber-fill"
+              :style="{ width: `${compactDisplayProgressPercent}%` }"
+            />
+          </div>
         </div>
-      </div>
 
-      <!-- Detalhes do ato selecionado -->
-      <div class="fm-tour__compact-card">
-        <div class="fm-tour__compact-meta">
-          <span class="fm-tour__act-pill">
-            <q-icon :name="compactAct.icon" size="15px" />
-            <span>{{ compactAct.label }}</span>
-          </span>
-          <div class="fm-tour__compact-meta-right">
+        <!-- Detalhes do ato selecionado -->
+        <div class="fm-tour__compact-card">
+          <div class="fm-tour__compact-meta">
+            <span class="fm-tour__act-pill">
+              <q-icon :name="compactAct.icon" size="15px" />
+              <span>{{ compactAct.shortLabel }}</span>
+            </span>
             <button
               type="button"
               class="fm-tour__play-btn fm-tour__play-btn--compact"
@@ -392,9 +415,7 @@
               <q-icon :name="isAutoPlaying ? 'pause' : 'play_arrow'" size="16px" />
               <span>{{ isAutoPlaying ? 'Pausar' : 'Reproduzir' }}</span>
             </button>
-            <span class="fm-tour__compact-step">{{ compactFormattedIndex }} / {{ formattedTotal }}</span>
           </div>
-        </div>
 
         <h3 class="fm-tour__compact-title">{{ compactAct.title }}</h3>
         <p class="fm-tour__compact-desc">{{ compactAct.description }}</p>
@@ -439,13 +460,14 @@
           </button>
         </div>
       </div>
+      </div>
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import type { CSSProperties } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import type { ComponentPublicInstance, CSSProperties } from 'vue';
 
 // Imports estáticos dos prints reais 2880×1800 (16:10 HiDPI 2x) para bundle Vite e CSP rígida
 import mesAMesLight from 'src/assets/landing/mes-a-mes-light.png';
@@ -482,7 +504,7 @@ interface TourAct {
   callouts: TourCallout[];
 }
 
-defineProps<{
+const props = defineProps<{
   isDark: boolean;
 }>();
 
@@ -500,9 +522,9 @@ const ACTS: TourAct[] = [
     callouts: [
       {
         x: 61,
-        y: 10,
+        y: 18,
         label: 'Resumo mensal consolidado',
-        placement: 'top',
+        placement: 'bottom',
         align: 'center',
         stemHeight: 16,
       },
@@ -685,7 +707,7 @@ const ACTS: TourAct[] = [
     callouts: [
       {
         x: 68.5,
-        y: 3.6,
+        y: 5.2,
         label: 'Troca rápida de conta no topo',
         placement: 'left',
         align: 'right',
@@ -733,6 +755,28 @@ const hoveredCallout = ref<number | null>(null);
 const compactIndex = ref(0);
 const isMobileViewport = ref(false);
 const prefersReducedMotion = ref(false);
+const anuncioCompacto = ref('');
+
+const pillRefs = ref<Array<HTMLButtonElement | null>>([]);
+const desktopTabRefs = ref<Array<HTMLButtonElement | null>>([]);
+
+function setPillRef(el: Element | ComponentPublicInstance | null, idx: number) {
+  pillRefs.value[idx] = el instanceof HTMLButtonElement ? el : null;
+}
+
+function setDesktopTabRef(el: Element | ComponentPublicInstance | null, idx: number) {
+  desktopTabRefs.value[idx] = el instanceof HTMLButtonElement ? el : null;
+}
+
+function precarregarImagensAdjacentes(idx: number) {
+  if (typeof Image === 'undefined') return;
+  for (const vizinho of [idx - 1, idx + 1]) {
+    const act = ACTS[vizinho];
+    if (!act) continue;
+    const img = new Image();
+    img.src = props.isDark ? act.darkImg : act.lightImg;
+  }
+}
 
 const isCompactMode = computed(() => isMobileViewport.value || prefersReducedMotion.value);
 const actPosition = computed(() => progress.value * (ACTS.length - 1));
@@ -774,6 +818,17 @@ const displayProgressPercent = computed(() => {
   }
   const segmentProgress = (autoPlayActIndex.value + autoPlayProgress.value) / totalSegments;
   return clamp(segmentProgress * 100, 0, 100);
+});
+
+const compactDisplayProgressPercent = computed(() => {
+  const totalSegments = ACTS.length - 1;
+  if (!isAutoPlaying.value) {
+    return clamp((compactIndex.value / totalSegments) * 100, 0, 100);
+  }
+  if (autoPlayActIndex.value >= totalSegments) {
+    return 100;
+  }
+  return clamp(((autoPlayActIndex.value + autoPlayProgress.value) / totalSegments) * 100, 0, 100);
 });
 
 const autoPlayLabel = computed(() => {
@@ -911,7 +966,7 @@ let isDraggingScrubber = false;
 
 function updateMediaQueries() {
   if (typeof window === 'undefined') return;
-  isMobileViewport.value = mobileMql ? mobileMql.matches : window.innerWidth <= 900;
+  isMobileViewport.value = mobileMql ? mobileMql.matches : window.innerWidth <= 1080;
   prefersReducedMotion.value = motionMql ? motionMql.matches : false;
 }
 
@@ -974,6 +1029,24 @@ function handleNextOrRestart() {
 function selectCompactAct(index: number) {
   stopAutoPlay();
   compactIndex.value = clamp(index, 0, ACTS.length - 1);
+}
+
+function onTablistKeydown(event: KeyboardEvent, idx: number, isCompact: boolean) {
+  let destino: number | null = null;
+  if (event.key === 'ArrowRight') destino = (idx + 1) % ACTS.length;
+  else if (event.key === 'ArrowLeft') destino = (idx - 1 + ACTS.length) % ACTS.length;
+  else if (event.key === 'Home') destino = 0;
+  else if (event.key === 'End') destino = ACTS.length - 1;
+  if (destino === null) return;
+
+  event.preventDefault();
+  if (isCompact) {
+    selectCompactAct(destino);
+    pillRefs.value[destino]?.focus();
+  } else {
+    handleSelectAct(destino);
+    desktopTabRefs.value[destino]?.focus();
+  }
 }
 
 // Interação de clique/arraste no scrubber inferior
@@ -1068,11 +1141,30 @@ function getCalloutStyle(callout: TourCallout, calloutIdx: number): CSSPropertie
   } as CSSProperties;
 }
 
+// Sincroniza pill ativa visível, anúncio acessível e pré-carregamento no modo compacto
+watch(compactIndex, async (idx) => {
+  precarregarImagensAdjacentes(idx);
+  const act = ACTS[idx];
+  if (act && !isAutoPlaying.value) {
+    anuncioCompacto.value = `Exibindo ${act.label} (${idx + 1} de ${ACTS.length})`;
+  }
+  await nextTick();
+  const pill = pillRefs.value[idx];
+  if (pill && typeof pill.scrollIntoView === 'function') {
+    pill.scrollIntoView({
+      behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
+      inline: 'center',
+      block: 'nearest',
+    });
+  }
+});
+
 // Sincronia quando o viewport muda entre compacto e cinematográfico
 watch(isCompactMode, (compact) => {
   stopAutoPlay();
   if (compact) {
     compactIndex.value = activeIndex.value;
+    precarregarImagensAdjacentes(compactIndex.value);
   } else {
     activeIndex.value = compactIndex.value;
     scheduleMeasure();
@@ -1082,9 +1174,12 @@ watch(isCompactMode, (compact) => {
 onMounted(() => {
   if (typeof window === 'undefined') return;
 
-  mobileMql = window.matchMedia('(max-width: 900px)');
+  mobileMql = window.matchMedia('(max-width: 1080px)');
   motionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
   updateMediaQueries();
+  if (isCompactMode.value) {
+    precarregarImagensAdjacentes(compactIndex.value);
+  }
 
   mobileMql.addEventListener('change', updateMediaQueries);
   motionMql.addEventListener('change', updateMediaQueries);
@@ -1163,6 +1258,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   color: var(--tour-ink);
   background: var(--bg-primary, #f7f7f7);
+  scroll-margin-top: 72px;
   overflow-x: clip;
 }
 
@@ -1201,7 +1297,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: clamp(68px, 7.6vh, 86px) clamp(20px, 3vw, 48px) clamp(16px, 2.6vh, 28px);
+  padding: clamp(60px, 6.4vh, 74px) clamp(18px, 2.6vw, 40px) clamp(12px, 1.8vh, 22px);
   overflow-x: clip;
 }
 
@@ -1247,11 +1343,11 @@ onBeforeUnmount(() => {
   position: relative;
   z-index: 2;
   width: 100%;
-  max-width: 1380px;
+  max-width: 1440px;
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: clamp(12px, 2vh, 22px);
+  gap: clamp(8px, 1.4vh, 16px);
 }
 
 /* Cabeçalho discreto */
@@ -1293,9 +1389,9 @@ onBeforeUnmount(() => {
 /* Palco principal: 3 colunas (Narrativa | Frame 16:10 | Trilho vertical) */
 .fm-tour__stage {
   display: grid;
-  grid-template-columns: minmax(270px, 340px) minmax(0, 1fr) 44px;
+  grid-template-columns: minmax(255px, 320px) minmax(0, 1fr) 40px;
   align-items: center;
-  gap: clamp(18px, 2.4vw, 38px);
+  gap: clamp(16px, 2vw, 32px);
   min-width: 0;
 }
 
@@ -1537,9 +1633,10 @@ onBeforeUnmount(() => {
 }
 
 .fm-tour__play-btn--compact {
-  height: 32px;
-  padding: 0 11px;
-  font-size: 0.76rem;
+  min-height: 40px;
+  height: auto;
+  padding: 0 14px;
+  font-size: 0.8rem;
 }
 
 .fm-tour__autoplay-bar {
@@ -1608,9 +1705,9 @@ onBeforeUnmount(() => {
 }
 
 .fm-tour__browser {
-  /* Limita a largura para que o aspect 16:10 caiba 100% em 1280×800 e 1440×900 */
-  width: min(100%, calc((100svh - 260px) * 1.6));
-  max-width: 940px;
+  /* Limita a largura para que o aspect 16:10 caiba 100% em 1280×720 e 1440×900 com máxima leitura */
+  width: min(100%, calc((100svh - 210px) * 1.6));
+  max-width: 1020px;
   border-radius: 18px;
   background: var(--tour-surface);
   box-shadow: var(--tour-browser-shadow);
@@ -1660,7 +1757,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.72rem;
+  font-size: 0.78rem;
   font-weight: 600;
   color: var(--tour-ink-muted);
   white-space: nowrap;
@@ -1824,17 +1921,17 @@ onBeforeUnmount(() => {
 /* Rótulo glassmorphism */
 .fm-callout__label {
   position: absolute;
-  padding: 5px 10px;
-  border-radius: 8px;
+  padding: 7px 14px;
+  border-radius: 10px;
   background: var(--tour-callout-bg);
   border: 1px solid var(--tour-callout-border);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   color: var(--tour-callout-ink);
-  font-size: clamp(0.64rem, 0.76vw, 0.72rem);
+  font-size: clamp(0.82rem, 0.98vw, 0.94rem);
   font-weight: 600;
   letter-spacing: 0.01em;
-  line-height: 1.2;
+  line-height: 1.25;
   white-space: nowrap;
   box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.52);
   opacity: 0;
@@ -2275,7 +2372,53 @@ onBeforeUnmount(() => {
   filter: blur(3px);
 }
 
-/* ===== MODO COMPACTO (Mobile <= 900px OU prefers-reduced-motion: reduce) ===== */
+/* ===== MODO COMPACTO (Mobile/Tablet <= 1080px OU prefers-reduced-motion: reduce) ===== */
+.fm-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.fm-tour__compact-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.fm-tour__compact-scrubber {
+  width: 100%;
+  height: 4px;
+  background: var(--tour-rail-line);
+  overflow: hidden;
+}
+
+.fm-tour__compact-scrubber-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #1d169c 0%, #6366f1 100%);
+  transition: width 0.22s ease;
+}
+
+.fm-tour--dark .fm-tour__compact-scrubber-fill {
+  background: linear-gradient(90deg, #6366f1 0%, #a5b4fc 100%);
+}
+
+.fm-tour__compact-scrubber.is-autoplaying .fm-tour__compact-scrubber-fill {
+  transition: none;
+  background-image: linear-gradient(90deg, #1d169c 0%, #818cf8 50%, #1d169c 100%);
+  background-size: 200% 100%;
+  animation: fm-scrubber-loading 1.6s linear infinite;
+}
+
+.fm-tour--dark .fm-tour__compact-scrubber.is-autoplaying .fm-tour__compact-scrubber-fill {
+  background-image: linear-gradient(90deg, #6366f1 0%, #c7d2fe 50%, #6366f1 100%);
+}
+
 .fm-tour__compact {
   width: 100%;
   max-width: 920px;
@@ -2328,7 +2471,7 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 38px;
+  min-height: 42px;
   padding: 0 14px;
   border-radius: 999px;
   border: 1px solid var(--tour-border);
@@ -2399,8 +2542,8 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 10px;
+  flex-wrap: nowrap;
+  gap: 10px;
 }
 
 .fm-tour__compact-meta-right {
@@ -2533,11 +2676,23 @@ onBeforeUnmount(() => {
   outline-offset: 2px;
 }
 
-/* Ajustes finos para telas intermediárias (901px–1120px) */
-@media (max-width: 1120px) and (min-width: 901px) {
+@media (max-width: 440px) {
+  .fm-tour__compact-dots {
+    display: none;
+  }
+
+  .fm-tour__nav-btn {
+    flex: 1 1 0;
+    min-height: 44px;
+    padding: 0 12px;
+  }
+}
+
+/* Ajustes finos para telas intermediárias (1081px–1240px) */
+@media (max-width: 1240px) and (min-width: 1081px) {
   .fm-tour__stage {
-    grid-template-columns: minmax(230px, 280px) minmax(0, 1fr) 36px;
-    gap: 16px;
+    grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) 38px;
+    gap: 18px;
   }
 
   .fm-tour__scrubber-label {
