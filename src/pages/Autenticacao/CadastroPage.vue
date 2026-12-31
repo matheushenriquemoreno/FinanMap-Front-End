@@ -46,6 +46,17 @@
               Já tem uma conta? Entre aqui
             </q-btn>
           </div>
+          <div class="q-mt-sm">
+            <q-btn
+              flat
+              dense
+              no-caps
+              :color="$q.dark.isActive ? 'grey-4' : 'grey-7'"
+              to="/apresentacao"
+              icon="arrow_back"
+              label="Conhecer o FinanMap"
+            />
+          </div>
         </q-form>
       </div>
     </div>

@@ -7,6 +7,10 @@ import {
 } from 'vue-router';
 import routes from './routes';
 import { isTokenExpired } from '../helpers/JwtHelper';
+import {
+  resolverDestinoComSessao,
+  resolverDestinoSemSessao,
+} from '../helpers/LandingRouteHelper.mjs';
 import { refreshTokenManager } from '../services/RefreshTokenManager';
 
 /*
@@ -34,42 +38,44 @@ export default defineRouter(function (/* { store, ssrContext } */) {
   });
 
   Router.beforeEach(async (to, from, next) => {
-    const publicPages = ['/login', '/register', '/verify'];
-    const authRequired = !publicPages.includes(to.path);
     const token = localStorage.getItem('token');
     const refreshToken = localStorage.getItem('refreshToken');
 
-    if (authRequired) {
-      if (!token) {
-        return next({ name: 'LoginPage' });
-      }
+    if (!token) {
+      const destinoSemSessao = resolverDestinoSemSessao(to.path);
+      return destinoSemSessao ? next(destinoSemSessao) : next();
+    }
 
-      const isExpired = isTokenExpired(token);
+    const isExpired = isTokenExpired(token);
 
-      if (isExpired) {
-        if (refreshToken) {
-          try {
-            // Usa o RefreshTokenManager que garante apenas um refresh por vez
-            await refreshTokenManager.refreshIfNeeded();
-            return next();
-          } catch (error) {
-            // Falha no refresh. Verifica se deve limpar o token
-            if (refreshTokenManager.shouldClearTokenOnRefreshError(error)) {
-              refreshTokenManager.clearTokens();
-              return next({ name: 'LoginPage' });
-            } else {
-              // Erro de rede ou servidor (500), permite prosseguir (a requisição deve falhar no componente e mostrar erro genérico)
-              return next();
-            }
+    if (isExpired) {
+      if (refreshToken) {
+        try {
+          // Usa o RefreshTokenManager que garante apenas um refresh por vez
+          await refreshTokenManager.refreshIfNeeded();
+          const destinoComSessao = resolverDestinoComSessao(to.path);
+          return destinoComSessao ? next(destinoComSessao) : next();
+        } catch (error) {
+          // Falha no refresh. Verifica se deve limpar o token
+          if (refreshTokenManager.shouldClearTokenOnRefreshError(error)) {
+            refreshTokenManager.clearTokens();
+            const destinoSemSessao = resolverDestinoSemSessao(to.path);
+            return destinoSemSessao ? next(destinoSemSessao) : next();
+          } else {
+            // Erro de rede ou servidor (500), preserva sessão durante instabilidade temporária
+            const destinoComSessao = resolverDestinoComSessao(to.path);
+            return destinoComSessao ? next(destinoComSessao) : next();
           }
-        } else {
-          // Token expirado e sem refresh token
-          return next({ name: 'LoginPage' });
         }
+      } else {
+        // Token expirado e sem refresh token
+        const destinoSemSessao = resolverDestinoSemSessao(to.path);
+        return destinoSemSessao ? next(destinoSemSessao) : next();
       }
     }
 
-    next();
+    const destinoComSessao = resolverDestinoComSessao(to.path);
+    return destinoComSessao ? next(destinoComSessao) : next();
   });
 
   return Router;
