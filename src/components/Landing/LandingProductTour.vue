@@ -86,6 +86,18 @@
             <div class="fm-tour__actions">
               <button
                 type="button"
+                class="fm-tour__play-btn"
+                :class="{ 'is-playing': isAutoPlaying }"
+                :aria-pressed="isAutoPlaying"
+                :aria-label="autoPlayAriaLabel"
+                @click="toggleAutoPlay"
+              >
+                <q-icon :name="isAutoPlaying ? 'pause' : 'play_arrow'" size="18px" />
+                <span>{{ autoPlayLabel }}</span>
+              </button>
+
+              <button
+                type="button"
                 class="fm-tour__next-btn"
                 @click="handleNextOrRestart"
               >
@@ -97,7 +109,7 @@
                   size="16px"
                 />
               </button>
-              <span v-if="activeIndex === 0" class="fm-tour__scroll-hint" aria-hidden="true">
+              <span v-if="activeIndex === 0 && !isAutoPlaying" class="fm-tour__scroll-hint" aria-hidden="true">
                 Role para explorar
               </span>
             </div>
@@ -125,6 +137,13 @@
               <!-- Viewport 16:10 exato para alinhamento percentual milimétrico -->
               <div class="fm-tour__viewport">
                 <div
+                  v-if="isAutoPlaying"
+                  class="fm-tour__autoplay-bar"
+                  aria-hidden="true"
+                  :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
+                />
+
+                <div
                   v-for="(act, idx) in ACTS"
                   :key="act.id"
                   class="fm-tour__layer"
@@ -138,10 +157,11 @@
                     :alt="`Tela ${act.label} do FinanMap em tema claro`"
                     class="fm-tour__img"
                     :class="{ 'is-visible': !isDark }"
-                    width="1440"
-                    height="900"
+                    width="2880"
+                    height="1800"
                     decoding="async"
-                    loading="eager"
+                    :loading="Math.abs(idx - activeIndex) <= 1 ? 'eager' : 'lazy'"
+                    :fetchpriority="idx === activeIndex && !isDark ? 'high' : undefined"
                     draggable="false"
                   />
                   <img
@@ -149,10 +169,11 @@
                     :alt="`Tela ${act.label} do FinanMap em tema escuro`"
                     class="fm-tour__img"
                     :class="{ 'is-visible': isDark }"
-                    width="1440"
-                    height="900"
+                    width="2880"
+                    height="1800"
                     decoding="async"
-                    loading="eager"
+                    :loading="Math.abs(idx - activeIndex) <= 1 ? 'eager' : 'lazy'"
+                    :fetchpriority="idx === activeIndex && isDark ? 'high' : undefined"
                     draggable="false"
                   />
 
@@ -208,7 +229,7 @@
                 :style="{ top: `${(idx / (ACTS.length - 1)) * 100}%` }"
                 :aria-label="`Ir para ${act.label}`"
                 :aria-current="idx === activeIndex ? 'step' : undefined"
-                @click="scrollToAct(idx)"
+                @click="handleSelectAct(idx)"
               >
                 <span class="fm-tour__rail-node-dot" />
                 <span class="fm-tour__rail-node-label">{{ act.shortLabel }}</span>
@@ -243,7 +264,7 @@
               :class="{ 'is-active': idx === activeIndex, 'is-passed': idx < activeIndex }"
               :aria-selected="idx === activeIndex"
               :aria-label="`Ato ${idx + 1}: ${act.label}`"
-              @click="scrollToAct(idx)"
+              @click="handleSelectAct(idx)"
             >
               <span class="fm-tour__scrubber-num">{{ String(idx + 1).padStart(2, '0') }}</span>
               <span class="fm-tour__scrubber-label">{{ act.shortLabel }}</span>
@@ -301,13 +322,19 @@
         </div>
 
         <div class="fm-tour__compact-viewport">
+          <div
+            v-if="isAutoPlaying"
+            class="fm-tour__autoplay-bar"
+            aria-hidden="true"
+            :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
+          />
           <img
             :src="compactAct.lightImg"
             :alt="`Tela ${compactAct.label} do FinanMap em tema claro`"
             class="fm-tour__img"
             :class="{ 'is-visible': !isDark }"
-            width="1440"
-            height="900"
+            width="2880"
+            height="1800"
             decoding="async"
             draggable="false"
           />
@@ -316,8 +343,8 @@
             :alt="`Tela ${compactAct.label} do FinanMap em tema escuro`"
             class="fm-tour__img"
             :class="{ 'is-visible': isDark }"
-            width="1440"
-            height="900"
+            width="2880"
+            height="1800"
             decoding="async"
             draggable="false"
           />
@@ -331,7 +358,20 @@
             <q-icon :name="compactAct.icon" size="15px" />
             <span>{{ compactAct.label }}</span>
           </span>
-          <span class="fm-tour__compact-step">{{ compactFormattedIndex }} / {{ formattedTotal }}</span>
+          <div class="fm-tour__compact-meta-right">
+            <button
+              type="button"
+              class="fm-tour__play-btn fm-tour__play-btn--compact"
+              :class="{ 'is-playing': isAutoPlaying }"
+              :aria-pressed="isAutoPlaying"
+              :aria-label="autoPlayAriaLabel"
+              @click="toggleAutoPlay"
+            >
+              <q-icon :name="isAutoPlaying ? 'pause' : 'play_arrow'" size="16px" />
+              <span>{{ isAutoPlaying ? 'Pausar' : 'Reproduzir' }}</span>
+            </button>
+            <span class="fm-tour__compact-step">{{ compactFormattedIndex }} / {{ formattedTotal }}</span>
+          </div>
         </div>
 
         <h3 class="fm-tour__compact-title">{{ compactAct.title }}</h3>
@@ -385,19 +425,19 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { CSSProperties } from 'vue';
 
-// Imports estáticos dos prints reais 1440×900 (16:10) para bundle Vite e CSP rígida
-import mesAMesLight from 'src/assets/landing/mes-a-mes-light.webp';
-import mesAMesDark from 'src/assets/landing/mes-a-mes-dark.webp';
-import dashboardLight from 'src/assets/landing/dashboard-light.webp';
-import dashboardDark from 'src/assets/landing/dashboard-dark.webp';
-import metasLight from 'src/assets/landing/metas-light.webp';
-import metasDark from 'src/assets/landing/metas-dark.webp';
-import comprasLight from 'src/assets/landing/compras-light.webp';
-import comprasDark from 'src/assets/landing/compras-dark.webp';
-import custosFixosLight from 'src/assets/landing/custos-fixos-light.webp';
-import custosFixosDark from 'src/assets/landing/custos-fixos-dark.webp';
-import compartilhadoLight from 'src/assets/landing/compartilhado-light.webp';
-import compartilhadoDark from 'src/assets/landing/compartilhado-dark.webp';
+// Imports estáticos dos prints reais 2880×1800 (16:10 HiDPI 2x) para bundle Vite e CSP rígida
+import mesAMesLight from 'src/assets/landing/mes-a-mes-light.png';
+import mesAMesDark from 'src/assets/landing/mes-a-mes-dark.png';
+import dashboardLight from 'src/assets/landing/dashboard-light.png';
+import dashboardDark from 'src/assets/landing/dashboard-dark.png';
+import metasLight from 'src/assets/landing/metas-light.png';
+import metasDark from 'src/assets/landing/metas-dark.png';
+import comprasLight from 'src/assets/landing/compras-light.png';
+import comprasDark from 'src/assets/landing/compras-dark.png';
+import custosFixosLight from 'src/assets/landing/custos-fixos-light.png';
+import custosFixosDark from 'src/assets/landing/custos-fixos-dark.png';
+import compartilhadoLight from 'src/assets/landing/compartilhado-light.png';
+import compartilhadoDark from 'src/assets/landing/compartilhado-dark.png';
 
 interface TourCallout {
   x: number;
@@ -688,6 +728,137 @@ const nextActLabel = computed(() => {
   return next ? next.shortLabel : '';
 });
 
+// ===== Modo automático (Play/Pause) =====
+const AUTOPLAY_DURATION_MS = 4800;
+const isAutoPlaying = ref(false);
+const autoPlayProgress = ref(0);
+let autoPlayRafId: number | null = null;
+let autoPlayActStartedAt = 0;
+let tourVisibilityObserver: IntersectionObserver | null = null;
+let isSectionVisible = true;
+
+const currentTourIndex = computed(() =>
+  isCompactMode.value ? compactIndex.value : activeIndex.value,
+);
+
+const autoPlayLabel = computed(() => {
+  if (isAutoPlaying.value) return 'Pausar';
+  return currentTourIndex.value >= ACTS.length - 1 ? 'Reproduzir novamente' : 'Reproduzir tour';
+});
+
+const autoPlayAriaLabel = computed(() => {
+  if (isAutoPlaying.value) return 'Pausar apresentação automática do tour';
+  return currentTourIndex.value >= ACTS.length - 1
+    ? 'Reiniciar apresentação automática do tour desde o início'
+    : 'Iniciar apresentação automática do tour';
+});
+
+const MANUAL_SCROLL_KEYS = new Set([
+  'ArrowUp',
+  'ArrowDown',
+  'PageUp',
+  'PageDown',
+  'Home',
+  'End',
+  ' ',
+]);
+
+function onManualWheelOrTouch() {
+  stopAutoPlay();
+}
+
+function onManualKeydown(event: KeyboardEvent) {
+  if (MANUAL_SCROLL_KEYS.has(event.key)) {
+    stopAutoPlay();
+  }
+}
+
+function attachManualInterruptListeners() {
+  window.addEventListener('wheel', onManualWheelOrTouch, { passive: true });
+  window.addEventListener('touchstart', onManualWheelOrTouch, { passive: true });
+  window.addEventListener('keydown', onManualKeydown);
+}
+
+function detachManualInterruptListeners() {
+  window.removeEventListener('wheel', onManualWheelOrTouch);
+  window.removeEventListener('touchstart', onManualWheelOrTouch);
+  window.removeEventListener('keydown', onManualKeydown);
+}
+
+function stopAutoPlay() {
+  if (autoPlayRafId !== null) {
+    window.cancelAnimationFrame(autoPlayRafId);
+    autoPlayRafId = null;
+  }
+  detachManualInterruptListeners();
+  isAutoPlaying.value = false;
+  autoPlayProgress.value = 0;
+}
+
+function tickAutoPlay(now: number) {
+  if (!isAutoPlaying.value || document.hidden || !isSectionVisible) {
+    stopAutoPlay();
+    return;
+  }
+
+  const elapsed = now - autoPlayActStartedAt;
+  autoPlayProgress.value = clamp(elapsed / AUTOPLAY_DURATION_MS, 0, 1);
+
+  if (elapsed >= AUTOPLAY_DURATION_MS) {
+    const idxAtual = currentTourIndex.value;
+    if (idxAtual >= ACTS.length - 1) {
+      stopAutoPlay();
+      return;
+    }
+
+    const proximoIdx = idxAtual + 1;
+    if (isCompactMode.value) {
+      compactIndex.value = proximoIdx;
+    } else {
+      scrollToAct(proximoIdx, 'smooth');
+    }
+    autoPlayActStartedAt = now;
+    autoPlayProgress.value = 0;
+  }
+
+  autoPlayRafId = window.requestAnimationFrame(tickAutoPlay);
+}
+
+function startAutoPlay() {
+  if (typeof window === 'undefined' || document.hidden || !isSectionVisible) return;
+
+  if (currentTourIndex.value >= ACTS.length - 1) {
+    if (isCompactMode.value) {
+      compactIndex.value = 0;
+    } else {
+      scrollToAct(0, 'smooth');
+    }
+  } else if (!isCompactMode.value && Math.abs(actPosition.value - activeIndex.value) > 0.08) {
+    scrollToAct(activeIndex.value, 'smooth');
+  }
+
+  stopAutoPlay();
+  isAutoPlaying.value = true;
+  autoPlayProgress.value = 0;
+  autoPlayActStartedAt = performance.now();
+  attachManualInterruptListeners();
+  autoPlayRafId = window.requestAnimationFrame(tickAutoPlay);
+}
+
+function toggleAutoPlay() {
+  if (isAutoPlaying.value) {
+    stopAutoPlay();
+  } else {
+    startAutoPlay();
+  }
+}
+
+function onVisibilityChange() {
+  if (document.hidden) {
+    stopAutoPlay();
+  }
+}
+
 watch(activeIndex, (next, prev) => {
   if (next !== prev) {
     scrollDirection.value = next > prev ? 1 : -1;
@@ -749,7 +920,13 @@ function scrollToAct(index: number, behavior: ScrollBehavior = 'smooth') {
   window.scrollTo({ top, behavior });
 }
 
+function handleSelectAct(index: number) {
+  stopAutoPlay();
+  scrollToAct(index);
+}
+
 function handleNextOrRestart() {
+  stopAutoPlay();
   if (activeIndex.value < ACTS.length - 1) {
     scrollToAct(activeIndex.value + 1);
   } else {
@@ -758,6 +935,7 @@ function handleNextOrRestart() {
 }
 
 function selectCompactAct(index: number) {
+  stopAutoPlay();
   compactIndex.value = clamp(index, 0, ACTS.length - 1);
 }
 
@@ -776,6 +954,7 @@ function scrubFromClientX(clientX: number) {
 
 function onScrubberPointerDown(event: PointerEvent) {
   if (isCompactMode.value) return;
+  stopAutoPlay();
   isDraggingScrubber = true;
   scrubFromClientX(event.clientX);
   window.addEventListener('pointermove', onScrubberPointerMove);
@@ -805,8 +984,21 @@ function getLayerStyle(index: number): CSSProperties {
       opacity: 0,
       visibility: 'hidden',
       pointerEvents: 'none',
-      transform: 'scale(0.96) translate3d(0, 16px, 0)',
+      transform: 'none',
+      willChange: 'auto',
       zIndex: 0,
+    };
+  }
+
+  // Em repouso absoluto no ato ativo, remove transform/will-change para nitidez 1:1 sem blur GPU
+  if (dist < 0.002) {
+    return {
+      opacity: 1,
+      visibility: 'visible',
+      pointerEvents: 'auto',
+      transform: 'none',
+      willChange: 'auto',
+      zIndex: 15,
     };
   }
 
@@ -821,6 +1013,7 @@ function getLayerStyle(index: number): CSSProperties {
     visibility: opacity > 0.005 ? 'visible' : 'hidden',
     pointerEvents: dist < 0.4 ? 'auto' : 'none',
     transform: `scale(${scale.toFixed(4)}) translate3d(0, ${translateY.toFixed(2)}px, 0)`,
+    willChange: 'transform, opacity',
     zIndex,
   };
 }
@@ -840,6 +1033,7 @@ function getCalloutStyle(callout: TourCallout, calloutIdx: number): CSSPropertie
 
 // Sincronia quando o viewport muda entre compacto e cinematográfico
 watch(isCompactMode, (compact) => {
+  stopAutoPlay();
   if (compact) {
     compactIndex.value = activeIndex.value;
   } else {
@@ -860,11 +1054,31 @@ onMounted(() => {
 
   window.addEventListener('scroll', scheduleMeasure, { passive: true });
   window.addEventListener('resize', scheduleMeasure, { passive: true });
+  document.addEventListener('visibilitychange', onVisibilityChange);
+
+  if (sectionRef.value && typeof IntersectionObserver !== 'undefined') {
+    tourVisibilityObserver = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        isSectionVisible = entry.isIntersecting;
+        if (!entry.isIntersecting) {
+          stopAutoPlay();
+        }
+      },
+      { threshold: 0.12 },
+    );
+    tourVisibilityObserver.observe(sectionRef.value);
+  }
 
   measureScrollProgress();
 });
 
 onBeforeUnmount(() => {
+  stopAutoPlay();
+  tourVisibilityObserver?.disconnect();
+  tourVisibilityObserver = null;
+
   if (rafId !== null) {
     window.cancelAnimationFrame(rafId);
     rafId = null;
@@ -875,6 +1089,7 @@ onBeforeUnmount(() => {
 
   window.removeEventListener('scroll', scheduleMeasure);
   window.removeEventListener('resize', scheduleMeasure);
+  document.removeEventListener('visibilitychange', onVisibilityChange);
   window.removeEventListener('pointermove', onScrubberPointerMove);
   window.removeEventListener('pointerup', onScrubberPointerUp);
   window.removeEventListener('pointercancel', onScrubberPointerUp);
@@ -1207,8 +1422,82 @@ onBeforeUnmount(() => {
 .fm-tour__actions {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+.fm-tour__play-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid #1d169c;
+  background: #1d169c;
+  color: #ffffff;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color 0.22s ease,
+    border-color 0.22s ease,
+    transform 0.22s var(--tour-ease),
+    box-shadow 0.22s ease;
+}
+
+.fm-tour__play-btn:hover {
+  background: #2b23b8;
+  border-color: #2b23b8;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px -8px rgba(29, 22, 156, 0.55);
+}
+
+.fm-tour__play-btn.is-playing {
+  background: var(--tour-surface);
+  color: var(--tour-accent);
+  border-color: color-mix(in srgb, var(--tour-accent) 45%, transparent);
+}
+
+.fm-tour--dark .fm-tour__play-btn {
+  background: #6366f1;
+  border-color: #6366f1;
+  color: #ffffff;
+}
+
+.fm-tour--dark .fm-tour__play-btn:hover {
+  background: #818cf8;
+  border-color: #818cf8;
+}
+
+.fm-tour--dark .fm-tour__play-btn.is-playing {
+  background: rgba(129, 140, 248, 0.16);
+  color: #c7d2fe;
+  border-color: rgba(165, 180, 252, 0.45);
+}
+
+.fm-tour__play-btn--compact {
+  height: 32px;
+  padding: 0 11px;
+  font-size: 0.76rem;
+}
+
+.fm-tour__autoplay-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 6;
+  background: linear-gradient(90deg, #1d169c 0%, #6366f1 100%);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.fm-tour--dark .fm-tour__autoplay-bar {
+  background: linear-gradient(90deg, #6366f1 0%, #a5b4fc 100%);
 }
 
 .fm-tour__next-btn {
@@ -1328,7 +1617,7 @@ onBeforeUnmount(() => {
   align-items: center;
 }
 
-/* Wrapper 16:10 exato dos prints 1440×900 */
+/* Wrapper 16:10 exato dos prints 2880×1800 (2x Retina) */
 .fm-tour__viewport {
   position: relative;
   width: 100%;
@@ -1340,7 +1629,6 @@ onBeforeUnmount(() => {
 .fm-tour__layer {
   position: absolute;
   inset: 0;
-  will-change: transform, opacity;
   transform-origin: 50% 50%;
 }
 
@@ -1349,7 +1637,7 @@ onBeforeUnmount(() => {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   opacity: 0;
   transition: opacity 0.35s ease;
@@ -1972,6 +2260,13 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+}
+
+.fm-tour__compact-meta-right {
+  display: inline-flex;
+  align-items: center;
   gap: 10px;
 }
 

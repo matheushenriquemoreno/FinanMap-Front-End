@@ -123,20 +123,20 @@ for (const arquivo of arquivosLanding) {
   esperar(!/https?:\/\/(cdn\.|fonts\.googleapis\.com|fonts\.gstatic\.com|unpkg\.com|cdnjs\.)/i.test(conteudo), `${arquivo} nao deve carregar CDN externa (CSP de nginx.conf)`);
 }
 
-// 4. Assets reais otimizados (.webp) claro e escuro
+// 4. Assets reais em alta definicao 2x (.png) claro e escuro
 const assetsEsperados = [
-  'mes-a-mes-light.webp',
-  'mes-a-mes-dark.webp',
-  'dashboard-light.webp',
-  'dashboard-dark.webp',
-  'metas-light.webp',
-  'metas-dark.webp',
-  'compras-light.webp',
-  'compras-dark.webp',
-  'custos-fixos-light.webp',
-  'custos-fixos-dark.webp',
-  'compartilhado-light.webp',
-  'compartilhado-dark.webp',
+  'mes-a-mes-light.png',
+  'mes-a-mes-dark.png',
+  'dashboard-light.png',
+  'dashboard-dark.png',
+  'metas-light.png',
+  'metas-dark.png',
+  'compras-light.png',
+  'compras-dark.png',
+  'custos-fixos-light.png',
+  'custos-fixos-dark.png',
+  'compartilhado-light.png',
+  'compartilhado-dark.png',
 ];
 for (const asset of assetsEsperados) {
   esperar(
@@ -144,6 +144,23 @@ for (const asset of assetsEsperados) {
     `asset real da landing ausente: src/assets/landing/${asset}`,
   );
 }
+
+// 4.1. Regras de copy e interatividade dos refinamentos
+const bentoVue = await read('src/components/Landing/LandingCapabilitiesBento.vue');
+esperar(
+  /Lembretes de custos fixos por e-mail/.test(bentoVue) && /Notificação por e-mail/.test(bentoVue),
+  'LandingCapabilitiesBento.vue deve informar explicitamente que os lembretes de custos fixos sao por e-mail',
+);
+esperar(
+  /fm-mini-modal/.test(bentoVue) && !/finanmap · despesas\/abril/.test(bentoVue),
+  'LandingCapabilitiesBento.vue Card 04 deve espelhar a modal real de despesas agrupadas',
+);
+
+const tourVue = await read('src/components/Landing/LandingProductTour.vue');
+esperar(
+  /isAutoPlaying/.test(tourVue) && /toggleAutoPlay/.test(tourVue) && /aria-pressed="isAutoPlaying"/.test(tourVue),
+  'LandingProductTour.vue deve oferecer controle acessivel de reproducao automatica (Play/Pause)',
+);
 
 // 5. Links discretos de retorno nas telas de autenticacao
 const loginVue = await read('src/pages/Autenticacao/LoginPage.vue');

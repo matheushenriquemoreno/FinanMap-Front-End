@@ -73,7 +73,7 @@
           </footer>
         </article>
 
-        <!-- Card 02: Lembretes de Custos Fixos -->
+        <!-- Card 02: Lembretes de Custos Fixos por e-mail -->
         <article
           class="fm-card fm-card--span-2"
           style="--card-delay: 70ms"
@@ -81,6 +81,11 @@
           @pointerleave="pausarCicloTiles = false"
         >
           <div class="fm-card__stage fm-tiles-stage">
+            <div class="fm-tiles-channel">
+              <q-icon name="mail_outline" size="14px" />
+              <span>Notificação por e-mail</span>
+            </div>
+
             <div class="fm-tiles-viewport">
               <div class="fm-tiles-grid" role="group" aria-label="Calendário de vencimentos">
                 <button
@@ -117,14 +122,19 @@
                 class="fm-tile-legend__badge"
                 :class="`fm-tile-legend__badge--${tileAtivo.status}`"
               >
-                {{ tileAtivo.rotuloStatus }}
+                <q-icon
+                  :name="tileAtivo.status === 'pago' ? 'check_circle' : 'mail'"
+                  size="12px"
+                  aria-hidden="true"
+                />
+                <span>{{ tileAtivo.rotuloStatus }}</span>
               </span>
             </div>
           </div>
 
           <footer class="fm-card__footer">
             <span class="fm-card__num">02</span>
-            <h3 class="fm-card__title">Lembretes de custos fixos</h3>
+            <h3 class="fm-card__title">Lembretes de custos fixos por e-mail</h3>
           </footer>
         </article>
 
@@ -211,36 +221,40 @@
           </footer>
         </article>
 
-        <!-- Card 04 (largo): Despesas agrupadas e status pago -->
+        <!-- Card 04 (largo): Despesas agrupadas e status pago (espelho da modal real) -->
         <article class="fm-card fm-card--span-3" style="--card-delay: 200ms">
           <div class="fm-card__stage fm-expenses-stage">
-            <div class="fm-mini-win">
-              <div class="fm-mini-win__bar">
-                <span class="fm-win-dots" aria-hidden="true">
-                  <b></b><b></b><b></b>
-                </span>
-                <span class="fm-win-url">finanmap · despesas/abril</span>
+            <div class="fm-mini-modal">
+              <div class="fm-mini-modal__head">
+                <div class="fm-mini-modal__head-left">
+                  <span class="fm-group-head__icon" aria-hidden="true">
+                    <q-icon name="credit_card" size="16px" />
+                  </span>
+                  <div class="fm-mini-modal__titles">
+                    <span class="fm-group-head__name">Cartão de Crédito</span>
+                    <span class="fm-mini-modal__sub">Cartão · Abril</span>
+                  </div>
+                </div>
+                <div class="fm-mini-modal__head-right">
+                  <span class="fm-group-head__total">R$ 2.180,00</span>
+                  <span class="fm-mini-modal__close" aria-hidden="true">
+                    <q-icon name="close" size="14px" />
+                  </span>
+                </div>
               </div>
 
               <div class="fm-expenses-body">
-                <div class="fm-group-head">
-                  <div class="fm-group-head__left">
-                    <span class="fm-group-head__icon" aria-hidden="true">
-                      <q-icon name="credit_card" size="16px" />
-                    </span>
-                    <span class="fm-group-head__name">Cartão de Crédito</span>
-                  </div>
-                  <span class="fm-group-head__total">R$ 2.180,00</span>
-                </div>
-
                 <div class="fm-progress-meta">
-                  <span class="fm-progress-count">{{ totalPagas }} de {{ despesasFilhas.length }} pagas</span>
+                  <span class="fm-progress-count">
+                    <strong>{{ totalPagas }}</strong> de {{ despesasFilhas.length }} pagas
+                  </span>
                   <div class="fm-progress-track" aria-hidden="true">
                     <div
                       class="fm-progress-fill"
                       :style="{ transform: `scaleX(${progressoPagas})` }"
                     ></div>
                   </div>
+                  <span class="fm-progress-pct">{{ percentualPagas }}%</span>
                 </div>
 
                 <div class="fm-child-list" role="group" aria-label="Itens do Cartão de Crédito">
@@ -254,7 +268,11 @@
                     @click="alternarStatusDespesa(item.id)"
                   >
                     <span class="fm-child-row__info">
-                      <span class="fm-child-row__name">{{ item.descricao }}</span>
+                      <span class="fm-child-row__title-line">
+                        <span class="fm-child-row__name">{{ item.descricao }}</span>
+                        <span v-if="item.parcela" class="fm-parcela-badge">{{ item.parcela }}</span>
+                      </span>
+                      <span class="fm-child-row__cat">↓ {{ item.categoria }}</span>
                     </span>
                     <span class="fm-child-row__right">
                       <span class="fm-child-row__value">{{ item.valorFormatado }}</span>
@@ -263,7 +281,7 @@
                         :class="item.paga ? 'fm-status-badge--paid' : 'fm-status-badge--pending'"
                       >
                         <q-icon
-                          :name="item.paga ? 'check' : 'schedule'"
+                          :name="item.paga ? 'check_circle' : 'schedule'"
                           size="12px"
                         />
                         {{ item.paga ? 'Paga' : 'Pendente' }}
@@ -354,6 +372,8 @@ interface ContextoCompartilhadoItem {
 interface DespesaFilhaDemo {
   id: string;
   descricao: string;
+  categoria: string;
+  parcela?: string;
   valorFormatado: string;
   paga: boolean;
 }
@@ -442,14 +462,14 @@ const tilesCalendario: readonly TileCalendario[] = [
   { dia: 4, status: null, titulo: '', rotuloStatus: '' },
   { dia: 5, status: 'pago', titulo: 'Energia elétrica', rotuloStatus: 'Pago' },
   { dia: 6, status: null, titulo: '', rotuloStatus: '' },
-  { dia: 7, status: 'hoje', titulo: 'Aluguel', rotuloStatus: 'Vence hoje' },
+  { dia: 7, status: 'hoje', titulo: 'Aluguel', rotuloStatus: 'E-mail · Vence hoje' },
   { dia: 8, status: null, titulo: '', rotuloStatus: '' },
   { dia: 9, status: null, titulo: '', rotuloStatus: '' },
-  { dia: 10, status: 'aviso', titulo: 'Internet fibra', rotuloStatus: '3 dias antes' },
+  { dia: 10, status: 'aviso', titulo: 'Internet fibra', rotuloStatus: 'E-mail · 3 dias antes' },
   { dia: 11, status: null, titulo: '', rotuloStatus: '' },
   { dia: 12, status: null, titulo: '', rotuloStatus: '' },
   { dia: 13, status: null, titulo: '', rotuloStatus: '' },
-  { dia: 14, status: 'aviso', titulo: 'Plano de saúde', rotuloStatus: '3 dias antes' },
+  { dia: 14, status: 'aviso', titulo: 'Plano de saúde', rotuloStatus: 'E-mail · 3 dias antes' },
   { dia: 15, status: null, titulo: '', rotuloStatus: '' },
   { dia: 16, status: null, titulo: '', rotuloStatus: '' },
 ];
@@ -477,7 +497,10 @@ function labelAriaTile(tile: TileCalendario): string {
   if (!tile.status) {
     return `Dia ${tile.dia} sem vencimento`;
   }
-  return `Dia ${tile.dia}: ${tile.titulo}, ${tile.rotuloStatus}`;
+  if (tile.status === 'pago') {
+    return `Dia ${tile.dia}: ${tile.titulo}, pago`;
+  }
+  return `Dia ${tile.dia}: ${tile.titulo}, lembrete por e-mail (${tile.rotuloStatus})`;
 }
 
 function pararTimerTiles(): void {
@@ -548,15 +571,35 @@ const contextoAtivo = computed<ContextoCompartilhadoItem>(() => {
 
 // ===== Card 04: Despesas agrupadas e status pago =====
 const despesasFilhas = ref<DespesaFilhaDemo[]>([
-  { id: 'mercado', descricao: 'Supermercado do Mês', valorFormatado: 'R$ 890,00', paga: true },
-  { id: 'notebook', descricao: 'Notebook Trabalho 3/6', valorFormatado: 'R$ 740,00', paga: false },
-  { id: 'restaurantes', descricao: 'Restaurantes e Cafés', valorFormatado: 'R$ 550,00', paga: false },
+  {
+    id: 'mercado',
+    descricao: 'Supermercado do Mês',
+    categoria: 'Alimentação',
+    valorFormatado: 'R$ 890,00',
+    paga: true,
+  },
+  {
+    id: 'notebook',
+    descricao: 'Notebook Trabalho',
+    categoria: 'Educação',
+    parcela: '3/6',
+    valorFormatado: 'R$ 740,00',
+    paga: false,
+  },
+  {
+    id: 'restaurantes',
+    descricao: 'Restaurantes e Cafés',
+    categoria: 'Lazer',
+    valorFormatado: 'R$ 550,00',
+    paga: false,
+  },
 ]);
 
 const totalPagas = computed<number>(() => despesasFilhas.value.filter((item) => item.paga).length);
 const progressoPagas = computed<number>(() =>
   clamp(totalPagas.value / Math.max(1, despesasFilhas.value.length), 0, 1),
 );
+const percentualPagas = computed<number>(() => Math.round(progressoPagas.value * 100));
 
 function alternarStatusDespesa(id: string): void {
   const alvo = despesasFilhas.value.find((item) => item.id === id);
@@ -1220,8 +1263,24 @@ onUnmounted(() => {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: 12px 18px 16px;
+  gap: 6px;
+  padding: 14px 18px 16px;
   min-height: 264px;
+}
+
+.fm-tiles-channel {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--fm-b-border);
+  background-color: var(--fm-b-surface);
+  color: var(--fm-b-accent);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.2;
 }
 
 .fm-tiles-viewport {
@@ -1230,7 +1289,7 @@ onUnmounted(() => {
   align-items: center;
   justify-content: center;
   flex: 1 1 auto;
-  min-height: 196px;
+  min-height: 176px;
   overflow: hidden;
 }
 
@@ -1344,9 +1403,12 @@ onUnmounted(() => {
 
 .fm-tile-legend__badge {
   margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   font-weight: 600;
   white-space: nowrap;
   flex-shrink: 0;
@@ -1604,47 +1666,48 @@ onUnmounted(() => {
   flex-shrink: 0;
 }
 
-/* ===== Card 04: Despesas agrupadas e status pago ===== */
+/* ===== Card 04: Despesas agrupadas e status pago (espelho da modal real) ===== */
 .fm-expenses-stage {
   display: flex;
   padding: 20px 22px 0;
 }
 
-.fm-mini-win {
+.fm-mini-modal {
   display: flex;
   flex-direction: column;
   width: 100%;
-  border-radius: 14px 14px 0 0;
+  border-radius: 16px 16px 0 0;
   border: 1px solid var(--fm-b-border);
   border-bottom: 0;
   background-color: var(--fm-b-win-bg);
   overflow: hidden;
 }
 
-.fm-mini-win__bar {
+.fm-mini-modal__head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 34px;
-  padding: 0 14px;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
   border-bottom: 1px solid var(--fm-b-border);
   background-color: var(--fm-b-win-bar);
 }
 
-.fm-win-dots {
-  display: inline-flex;
-  gap: 5px;
-  flex-shrink: 0;
+.fm-mini-modal__head-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
 }
 
-.fm-win-dots b {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background-color: var(--fm-b-border);
+.fm-mini-modal__titles {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
-.fm-win-url {
+.fm-mini-modal__sub {
   font-size: 0.7rem;
   color: var(--fm-b-dim);
   white-space: nowrap;
@@ -1652,25 +1715,27 @@ onUnmounted(() => {
   text-overflow: ellipsis;
 }
 
+.fm-mini-modal__head-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.fm-mini-modal__close {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  color: var(--fm-b-dim);
+}
+
 .fm-expenses-body {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 16px;
-}
-
-.fm-group-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.fm-group-head__left {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  min-width: 0;
+  padding: 14px 16px 16px;
 }
 
 .fm-group-head__icon {
@@ -1685,7 +1750,7 @@ onUnmounted(() => {
 }
 
 .fm-group-head__name {
-  font-size: 0.94rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--fm-b-ink);
   white-space: nowrap;
@@ -1694,7 +1759,7 @@ onUnmounted(() => {
 }
 
 .fm-group-head__total {
-  font-size: 0.96rem;
+  font-size: 0.94rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--fm-b-ink);
@@ -1710,11 +1775,16 @@ onUnmounted(() => {
 
 .fm-progress-count {
   font-size: 0.74rem;
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
   color: var(--fm-b-muted);
   white-space: nowrap;
   flex-shrink: 0;
+}
+
+.fm-progress-count strong {
+  color: var(--fm-b-ink);
+  font-weight: 700;
 }
 
 .fm-progress-track {
@@ -1734,6 +1804,16 @@ onUnmounted(() => {
   transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.fm-progress-pct {
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--despesa-paga-valor, #15803d);
+  min-width: 30px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
 .fm-child-list {
   display: flex;
   flex-direction: column;
@@ -1748,8 +1828,8 @@ onUnmounted(() => {
   justify-content: space-between;
   gap: 10px;
   width: 100%;
-  min-height: 44px;
-  padding: 9px 12px;
+  min-height: 48px;
+  padding: 8px 12px;
   border: 0;
   border-bottom: 1px solid var(--fm-b-border);
   text-align: left;
@@ -1772,12 +1852,12 @@ onUnmounted(() => {
 }
 
 .fm-child-row.is-paid {
-  background-color: var(--despesa-paga-bg, rgba(22, 163, 74, 0.065));
+  background-color: var(--despesa-filha-paga-bg, rgba(22, 163, 74, 0.065));
   box-shadow: inset 3px 0 0 var(--despesa-paga-accent, #16a34a);
 }
 
 .fm-child-row.is-paid:hover {
-  background-color: var(--despesa-paga-bg-hover, rgba(22, 163, 74, 0.115));
+  background-color: var(--despesa-filha-paga-bg-hover, rgba(22, 163, 74, 0.115));
 }
 
 .fm-child-row:focus-visible {
@@ -1786,8 +1866,18 @@ onUnmounted(() => {
 }
 
 .fm-child-row__info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   min-width: 0;
   flex: 1 1 auto;
+}
+
+.fm-child-row__title-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
 }
 
 .fm-child-row__name {
@@ -1795,6 +1885,26 @@ onUnmounted(() => {
   font-size: 0.82rem;
   font-weight: 500;
   color: var(--fm-b-ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fm-parcela-badge {
+  flex-shrink: 0;
+  padding: 1px 6px;
+  border-radius: 4px;
+  background-color: #3f51b5;
+  color: #ffffff;
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.fm-child-row__cat {
+  font-size: 0.68rem;
+  color: var(--fm-b-dim);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1982,10 +2092,16 @@ onUnmounted(() => {
   }
 
   .fm-child-row {
+    flex-wrap: wrap;
     padding: 9px 10px;
   }
 
   .fm-child-row__right {
+    gap: 6px;
+  }
+
+  .fm-tile-legend {
+    flex-wrap: wrap;
     gap: 6px;
   }
 
