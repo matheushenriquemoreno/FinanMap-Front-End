@@ -1,10 +1,9 @@
 <template>
   <AuthShell
     heading-id="fm-login-title"
-    eyebrow="Acesso sem senha"
     title="Bem-vindo de volta"
     subtitle="Digite seu e-mail para receber o código de entrada."
-    security-note="Código único enviado por e-mail"
+    security-note="Acesso sem senha · Código único por e-mail"
   >
     <q-form @submit="handleLogin" class="fm-auth-form">
       <div class="fm-auth-field">
