@@ -158,8 +158,12 @@ esperar(
 
 const tourVue = await read('src/components/Landing/LandingProductTour.vue');
 esperar(
-  /isAutoPlaying/.test(tourVue) && /toggleAutoPlay/.test(tourVue) && /aria-pressed="isAutoPlaying"/.test(tourVue),
-  'LandingProductTour.vue deve oferecer controle acessivel de reproducao automatica (Play/Pause)',
+  /isAutoPlaying/.test(tourVue) &&
+    /toggleAutoPlay/.test(tourVue) &&
+    /aria-pressed="isAutoPlaying"/.test(tourVue) &&
+    /displayProgressPercent/.test(tourVue) &&
+    /is-autoplaying/.test(tourVue),
+  'LandingProductTour.vue deve oferecer controle acessivel de reproducao automatica (Play/Pause) com progresso continuo na barra',
 );
 
 // 5. Links discretos de retorno nas telas de autenticacao

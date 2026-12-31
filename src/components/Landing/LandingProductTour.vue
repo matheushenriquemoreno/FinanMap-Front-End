@@ -92,6 +92,12 @@
                 :aria-label="autoPlayAriaLabel"
                 @click="toggleAutoPlay"
               >
+                <span
+                  v-if="isAutoPlaying"
+                  class="fm-tour__play-fill"
+                  aria-hidden="true"
+                  :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
+                />
                 <q-icon :name="isAutoPlaying ? 'pause' : 'play_arrow'" size="18px" />
                 <span>{{ autoPlayLabel }}</span>
               </button>
@@ -210,12 +216,16 @@
           </div>
 
           <!-- Trilho vertical lateral -->
-          <nav class="fm-tour__rail" aria-label="Navegação vertical entre atos do tour">
+          <nav
+            class="fm-tour__rail"
+            :class="{ 'is-autoplaying': isAutoPlaying }"
+            aria-label="Navegação vertical entre atos do tour"
+          >
             <span class="fm-tour__rail-counter" aria-hidden="true">{{ formattedIndex }}</span>
 
             <div class="fm-tour__rail-track">
-              <div class="fm-tour__rail-fill" :style="{ height: `${progressPercent}%` }" />
-              <div class="fm-tour__rail-thumb" :style="{ top: `${progressPercent}%` }" />
+              <div class="fm-tour__rail-fill" :style="{ height: `${displayProgressPercent}%` }" />
+              <div class="fm-tour__rail-thumb" :style="{ top: `${displayProgressPercent}%` }" />
 
               <button
                 v-for="(act, idx) in ACTS"
@@ -241,7 +251,7 @@
         </div>
 
         <!-- Scrubber horizontal inferior interativo -->
-        <div class="fm-tour__scrubber">
+        <div class="fm-tour__scrubber" :class="{ 'is-autoplaying': isAutoPlaying }">
           <div
             ref="scrubberTrackRef"
             class="fm-tour__scrubber-track"
@@ -249,8 +259,8 @@
             @pointerdown="onScrubberPointerDown"
           >
             <div class="fm-tour__scrubber-rail">
-              <div class="fm-tour__scrubber-fill" :style="{ width: `${progressPercent}%` }" />
-              <div class="fm-tour__scrubber-knob" :style="{ left: `${progressPercent}%` }" />
+              <div class="fm-tour__scrubber-fill" :style="{ width: `${displayProgressPercent}%` }" />
+              <div class="fm-tour__scrubber-knob" :style="{ left: `${displayProgressPercent}%` }" />
             </div>
           </div>
 
@@ -266,6 +276,12 @@
               :aria-label="`Ato ${idx + 1}: ${act.label}`"
               @click="handleSelectAct(idx)"
             >
+              <span
+                v-if="isAutoPlaying && idx === autoPlayActIndex"
+                class="fm-tour__step-progress"
+                aria-hidden="true"
+                :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
+              />
               <span class="fm-tour__scrubber-num">{{ String(idx + 1).padStart(2, '0') }}</span>
               <span class="fm-tour__scrubber-label">{{ act.shortLabel }}</span>
             </button>
@@ -367,6 +383,12 @@
               :aria-label="autoPlayAriaLabel"
               @click="toggleAutoPlay"
             >
+              <span
+                v-if="isAutoPlaying"
+                class="fm-tour__play-fill"
+                aria-hidden="true"
+                :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
+              />
               <q-icon :name="isAutoPlaying ? 'pause' : 'play_arrow'" size="16px" />
               <span>{{ isAutoPlaying ? 'Pausar' : 'Reproduzir' }}</span>
             </button>
@@ -732,6 +754,7 @@ const nextActLabel = computed(() => {
 const AUTOPLAY_DURATION_MS = 4800;
 const isAutoPlaying = ref(false);
 const autoPlayProgress = ref(0);
+const autoPlayActIndex = ref(0);
 let autoPlayRafId: number | null = null;
 let autoPlayActStartedAt = 0;
 let tourVisibilityObserver: IntersectionObserver | null = null;
@@ -740,6 +763,18 @@ let isSectionVisible = true;
 const currentTourIndex = computed(() =>
   isCompactMode.value ? compactIndex.value : activeIndex.value,
 );
+
+const displayProgressPercent = computed(() => {
+  if (!isAutoPlaying.value) {
+    return progressPercent.value;
+  }
+  const totalSegments = ACTS.length - 1;
+  if (autoPlayActIndex.value >= totalSegments) {
+    return 100;
+  }
+  const segmentProgress = (autoPlayActIndex.value + autoPlayProgress.value) / totalSegments;
+  return clamp(segmentProgress * 100, 0, 100);
+});
 
 const autoPlayLabel = computed(() => {
   if (isAutoPlaying.value) return 'Pausar';
@@ -805,17 +840,16 @@ function tickAutoPlay(now: number) {
   autoPlayProgress.value = clamp(elapsed / AUTOPLAY_DURATION_MS, 0, 1);
 
   if (elapsed >= AUTOPLAY_DURATION_MS) {
-    const idxAtual = currentTourIndex.value;
-    if (idxAtual >= ACTS.length - 1) {
+    if (autoPlayActIndex.value >= ACTS.length - 1) {
       stopAutoPlay();
       return;
     }
 
-    const proximoIdx = idxAtual + 1;
+    autoPlayActIndex.value += 1;
     if (isCompactMode.value) {
-      compactIndex.value = proximoIdx;
+      compactIndex.value = autoPlayActIndex.value;
     } else {
-      scrollToAct(proximoIdx, 'smooth');
+      scrollToAct(autoPlayActIndex.value, 'smooth');
     }
     autoPlayActStartedAt = now;
     autoPlayProgress.value = 0;
@@ -826,6 +860,8 @@ function tickAutoPlay(now: number) {
 
 function startAutoPlay() {
   if (typeof window === 'undefined' || document.hidden || !isSectionVisible) return;
+
+  const indiceInicial = currentTourIndex.value >= ACTS.length - 1 ? 0 : currentTourIndex.value;
 
   if (currentTourIndex.value >= ACTS.length - 1) {
     if (isCompactMode.value) {
@@ -838,6 +874,7 @@ function startAutoPlay() {
   }
 
   stopAutoPlay();
+  autoPlayActIndex.value = indiceInicial;
   isAutoPlaying.value = true;
   autoPlayProgress.value = 0;
   autoPlayActStartedAt = performance.now();
@@ -1427,6 +1464,8 @@ onBeforeUnmount(() => {
 }
 
 .fm-tour__play-btn {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -1446,6 +1485,25 @@ onBeforeUnmount(() => {
     border-color 0.22s ease,
     transform 0.22s var(--tour-ease),
     box-shadow 0.22s ease;
+}
+
+.fm-tour__play-btn > .q-icon,
+.fm-tour__play-btn > span:not(.fm-tour__play-fill) {
+  position: relative;
+  z-index: 1;
+}
+
+.fm-tour__play-fill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(29, 22, 156, 0.16);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.fm-tour--dark .fm-tour__play-fill {
+  background: rgba(165, 180, 252, 0.22);
 }
 
 .fm-tour__play-btn:hover {
@@ -1904,10 +1962,22 @@ onBeforeUnmount(() => {
   width: 100%;
   border-radius: 999px;
   background: linear-gradient(180deg, #1d169c 0%, #6366f1 100%);
+  transition: height 0.22s ease;
 }
 
 .fm-tour--dark .fm-tour__rail-fill {
   background: linear-gradient(180deg, #6366f1 0%, #a5b4fc 100%);
+}
+
+.fm-tour__rail.is-autoplaying .fm-tour__rail-fill {
+  transition: none;
+  background-image: linear-gradient(180deg, #1d169c 0%, #818cf8 50%, #1d169c 100%);
+  background-size: 100% 200%;
+  animation: fm-rail-loading 1.6s linear infinite;
+}
+
+.fm-tour--dark .fm-tour__rail.is-autoplaying .fm-tour__rail-fill {
+  background-image: linear-gradient(180deg, #6366f1 0%, #c7d2fe 50%, #6366f1 100%);
 }
 
 .fm-tour__rail-thumb {
@@ -1922,6 +1992,12 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 4px var(--tour-accent-soft), 0 0 14px var(--tour-accent-glow);
   pointer-events: none;
   z-index: 3;
+  transition: top 0.22s ease;
+}
+
+.fm-tour__rail.is-autoplaying .fm-tour__rail-thumb {
+  transition: none;
+  animation: fm-knob-pulse 1.5s ease-in-out infinite;
 }
 
 .fm-tour__rail-node {
@@ -2006,6 +2082,11 @@ onBeforeUnmount(() => {
   height: 3px;
   border-radius: 999px;
   background: var(--tour-rail-line);
+  transition: height 0.2s ease;
+}
+
+.fm-tour__scrubber.is-autoplaying .fm-tour__scrubber-rail {
+  height: 4px;
 }
 
 .fm-tour__scrubber-fill {
@@ -2015,10 +2096,22 @@ onBeforeUnmount(() => {
   height: 100%;
   border-radius: 999px;
   background: linear-gradient(90deg, #1d169c 0%, #6366f1 100%);
+  transition: width 0.22s ease;
 }
 
 .fm-tour--dark .fm-tour__scrubber-fill {
   background: linear-gradient(90deg, #6366f1 0%, #a5b4fc 100%);
+}
+
+.fm-tour__scrubber.is-autoplaying .fm-tour__scrubber-fill {
+  transition: none;
+  background-image: linear-gradient(90deg, #1d169c 0%, #818cf8 50%, #1d169c 100%);
+  background-size: 200% 100%;
+  animation: fm-scrubber-loading 1.6s linear infinite;
+}
+
+.fm-tour--dark .fm-tour__scrubber.is-autoplaying .fm-tour__scrubber-fill {
+  background-image: linear-gradient(90deg, #6366f1 0%, #c7d2fe 50%, #6366f1 100%);
 }
 
 .fm-tour__scrubber-knob {
@@ -2031,6 +2124,40 @@ onBeforeUnmount(() => {
   background: #ffffff;
   border: 2.5px solid var(--tour-accent-bright);
   box-shadow: 0 0 0 3px var(--tour-accent-soft), 0 0 12px var(--tour-accent-glow);
+  transition: left 0.22s ease;
+}
+
+.fm-tour__scrubber.is-autoplaying .fm-tour__scrubber-knob {
+  transition: none;
+  animation: fm-knob-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes fm-scrubber-loading {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes fm-rail-loading {
+  0% {
+    background-position: 0 200%;
+  }
+  100% {
+    background-position: 0 -200%;
+  }
+}
+
+@keyframes fm-knob-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px var(--tour-accent-soft), 0 0 12px var(--tour-accent-glow);
+  }
+  50% {
+    box-shadow: 0 0 0 6px var(--tour-accent-soft), 0 0 18px var(--tour-accent-glow);
+  }
 }
 
 .fm-tour__scrubber-steps {
@@ -2040,6 +2167,7 @@ onBeforeUnmount(() => {
 }
 
 .fm-tour__scrubber-step {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2057,6 +2185,17 @@ onBeforeUnmount(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   transition: color 0.22s ease, background-color 0.22s ease, border-color 0.22s ease;
+}
+
+.fm-tour__step-progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: var(--tour-accent-bright);
+  transform-origin: left center;
+  pointer-events: none;
 }
 
 .fm-tour__scrubber-step:hover {
