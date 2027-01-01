@@ -1,52 +1,76 @@
 <template>
-  <div class="container-login">
-    <img :src="logo" class="logo" alt="FinanMap" />
-
-    <div class="card-login">
-      <div class="q-pa-md text-center">
-        <div class="text-h4 text-weight-bolder q-mb-sm">Confirmação de Login</div>
-        <div class="text-body1 text-weight-regular q-mb-lg">{{ message }}</div>
-        <q-form @submit="handleVerify" class="q-gutter-xs">
-          <q-input
-            filled
-            v-model="code"
-            type="text"
-            placeholder="Digite o código de verificação"
-            lazy-rules
-            dense
-            @update:model-value="(value) => {
-              if(value && typeof value === 'string') {
+  <AuthShell
+    heading-id="fm-verify-title"
+    title="Confirmação de login"
+    :subtitle="message"
+    security-note="Código temporário de uso único"
+  >
+    <q-form @submit="handleVerify" class="fm-auth-form">
+      <div class="fm-auth-field">
+        <label for="verify-code" class="fm-auth-label">Código de verificação</label>
+        <q-input
+          for="verify-code"
+          v-model="code"
+          class="fm-auth-input fm-auth-input--code"
+          outlined
+          dense
+          hide-bottom-space
+          type="text"
+          autocomplete="one-time-code"
+          autocapitalize="characters"
+          spellcheck="false"
+          placeholder="Digite o código recebido"
+          lazy-rules
+          @update:model-value="
+            (value) => {
+              if (value && typeof value === 'string') {
                 code = value.toUpperCase().trim();
               }
-            }"
-            :rules="[(val) => (val && val.length > 0) || 'código de verificação obrigatório']"
-          />
-
-          <div class="q-gutter-xs q-mt-sm">
-            <q-btn
-              :loading="authService.loading.value"
-              color="primary"
-              type="submit"
-              size="md"
-              no-caps
-              style="width: 100%; max-width: 280px; border-radius: 10px; font-size: medium"
-            >
-              Verificar
-              <template v-slot:loading>
-                <q-spinner class="on-left" :thickness="5" />
-              </template>
-            </q-btn>
-          </div>
-        </q-form>
+            }
+          "
+          :rules="[(val) => (val && val.length > 0) || 'Código de verificação obrigatório']"
+        >
+          <template #prepend>
+            <q-icon name="key" size="19px" />
+          </template>
+        </q-input>
       </div>
+
+      <q-btn
+        :loading="authService.loading.value"
+        class="fm-auth-submit"
+        unelevated
+        no-caps
+        type="submit"
+      >
+        <span>Verificar</span>
+        <q-icon name="arrow_forward" size="18px" />
+        <template #loading>
+          <q-spinner size="20px" :thickness="4" />
+        </template>
+      </q-btn>
+    </q-form>
+
+    <div class="fm-auth-divider" aria-hidden="true" />
+
+    <div class="fm-auth-switch">
+      <span>E-mail incorreto ou não recebeu?</span>
+      <router-link to="/login" class="fm-auth-switch__link">Voltar ao login</router-link>
     </div>
-  </div>
+
+    <template #footer>
+      <router-link to="/apresentacao" class="fm-auth-back">
+        <q-icon name="arrow_back" size="16px" />
+        <span>Conhecer o FinanMap</span>
+      </router-link>
+    </template>
+  </AuthShell>
 </template>
 
 <script setup lang="ts">
-import logo from 'src/assets/logo-sem-fundo-menor.png';
 import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
+import AuthShell from 'src/components/Autenticacao/AuthShell.vue';
 import { useEmailStore } from 'src/stores/UserEmail-Store';
 import { obterAuthService } from 'src/services/AuthService';
 import { sessionManager } from 'src/services/SessionManager';
@@ -55,14 +79,16 @@ import { notificar } from 'src/helpers/Notificacao';
 const authService = obterAuthService();
 const router = useRouter();
 const code = ref('');
-const message = ref('Digite o código enviado para seu email');
 const userStore = useEmailStore();
+const message = ref('Digite o código enviado para o seu e-mail.');
 
 onMounted(() => {
   const email = userStore.getEmail();
   if (!email) {
     router.push({ name: 'LoginPage' });
+    return;
   }
+  message.value = `Digite o código enviado para ${email}.`;
 });
 
 const handleVerify = async () => {
@@ -71,7 +97,20 @@ const handleVerify = async () => {
   const result = await authService.verifyCode(email, code.value);
   notificar('Login realizado com sucesso!');
   sessionManager.startSession(result, email);
-  message.value = 'Email verificado com sucesso!';
+  message.value = 'E-mail verificado com sucesso!';
   router.push('/');
 };
 </script>
+
+<style scoped>
+.fm-auth-input--code :deep(.q-field__native) {
+  letter-spacing: 0.16em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.fm-auth-input--code :deep(.q-field__native::placeholder) {
+  letter-spacing: normal;
+  font-weight: 400;
+}
+</style>
