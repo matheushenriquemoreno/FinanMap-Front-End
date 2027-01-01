@@ -141,6 +141,9 @@ const assetsEsperados = [
   'custos-fixos-dark.png',
   'compartilhado-light.png',
   'compartilhado-dark.png',
+  'tour-desktop-dark.webm',
+  'tour-mobile-dark.webm',
+  'tour-mobile-poster-dark.png',
 ];
 for (const asset of assetsEsperados) {
   esperar(
@@ -172,6 +175,20 @@ esperar(
     /role="tabpanel"/.test(tourVue) &&
     /fm-tour__compact-scrubber/.test(tourVue),
   'LandingProductTour.vue deve oferecer autoplay com barra continua, modo compacto ate 1080px e acessibilidade de abas',
+);
+esperar(
+  /Assistir vídeo/.test(tourVue) &&
+    /Passar sozinho/.test(tourVue) &&
+    /selectTourMode/.test(tourVue) &&
+    /desktopVideoStart/.test(tourVue) &&
+    /mobileVideoStart/.test(tourVue) &&
+    /seekToVideoChapter/.test(tourVue) &&
+    /openVideoFullscreen/.test(tourVue) &&
+    /playsinline/.test(tourVue) &&
+    /muted/.test(tourVue) &&
+    /v-if="!isMobileViewport"/.test(tourVue) &&
+    /isMobileViewport\.value\s*\|\|\s*tourMode\.value\s*===\s*'video'/.test(tourVue),
+  'LandingProductTour.vue deve usar exclusivamente o modo de video no mobile e oferecer alternancia entre Assistir video e Passar sozinho no desktop, com capitulos sincronizados e tela cheia',
 );
 
 // 5. Links discretos de retorno e remodelagem visual nas telas de autenticacao

@@ -6,10 +6,11 @@
     :class="[
       isDark ? 'fm-tour--dark' : 'fm-tour--light',
       isCompactMode ? 'fm-tour--compact' : 'fm-tour--cinematic',
+      isVideoMode ? 'fm-tour--video-mode' : 'fm-tour--interactive-mode',
     ]"
     aria-label="Tour interativo pelo FinanMap"
   >
-    <!-- ===== MODO CINEMATOGRÁFICO DESKTOP (> 900px e sem reduced-motion) ===== -->
+    <!-- ===== MODO CINEMATOGRÁFICO DESKTOP (> 1080px e sem reduced-motion) ===== -->
     <div v-if="!isCompactMode" class="fm-tour__sticky">
       <!-- Fundo atmosférico sutil -->
       <div class="fm-tour__atmosphere" aria-hidden="true">
@@ -18,13 +19,38 @@
       </div>
 
       <div class="fm-tour__shell">
-        <!-- Cabeçalho discreto da seção -->
-        <header class="fm-tour__header">
-          <div class="fm-tour__eyebrow">
-            <span class="fm-tour__eyebrow-dot" aria-hidden="true" />
-            <span>Tour interativo</span>
+        <!-- Cabeçalho da seção + Seletor entre Vídeo e Passar sozinho -->
+        <header class="fm-tour__header fm-tour__header--split">
+          <div class="fm-tour__header-titles">
+            <div class="fm-tour__eyebrow">
+              <span class="fm-tour__eyebrow-dot" aria-hidden="true" />
+              <span>Tour interativo</span>
+            </div>
+            <h2 class="fm-tour__section-title">Conheça cada tela em detalhes</h2>
           </div>
-          <h2 class="fm-tour__section-title">Conheça cada tela em detalhes</h2>
+
+          <div class="fm-tour__mode-switch" role="group" aria-label="Modo de exploração do tour">
+            <button
+              type="button"
+              class="fm-tour__mode-btn"
+              :class="{ 'is-active': isVideoMode }"
+              :aria-pressed="isVideoMode"
+              @click="selectTourMode('video')"
+            >
+              <q-icon name="smart_display" size="17px" />
+              <span>Assistir vídeo</span>
+            </button>
+            <button
+              type="button"
+              class="fm-tour__mode-btn"
+              :class="{ 'is-active': !isVideoMode }"
+              :aria-pressed="!isVideoMode"
+              @click="selectTourMode('interactive')"
+            >
+              <q-icon name="touch_app" size="17px" />
+              <span>Passar sozinho</span>
+            </button>
+          </div>
         </header>
 
         <!-- Palco principal: Narrativa (esquerda) + Frame Real (centro) + Trilho (direita) -->
@@ -33,11 +59,14 @@
           <div class="fm-tour__narrative">
             <div class="fm-tour__meta-row">
               <!-- Odômetro 01 / 06 -->
-              <div class="fm-tour__odometer" :aria-label="`Ato ${activeIndex + 1} de ${ACTS.length}`">
+              <div
+                class="fm-tour__odometer"
+                :aria-label="`Ato ${displayedDesktopIndex + 1} de ${ACTS.length}`"
+              >
                 <span class="fm-tour__odometer-window">
                   <Transition :name="scrollDirection >= 0 ? 'fm-odo-up' : 'fm-odo-down'">
-                    <span :key="activeIndex" class="fm-tour__odometer-digit">
-                      {{ formattedIndex }}
+                    <span :key="displayedDesktopIndex" class="fm-tour__odometer-digit">
+                      {{ displayedDesktopFormattedIndex }}
                     </span>
                   </Transition>
                 </span>
@@ -46,32 +75,36 @@
               </div>
 
               <span class="fm-tour__act-pill">
-                <q-icon :name="activeAct.icon" size="15px" />
-                <span>{{ activeAct.shortLabel }}</span>
+                <q-icon :name="displayedDesktopAct.icon" size="15px" />
+                <span>{{ displayedDesktopAct.shortLabel }}</span>
               </span>
             </div>
 
             <Transition :name="scrollDirection >= 0 ? 'fm-copy-up' : 'fm-copy-down'" mode="out-in">
-              <div :key="activeAct.id" class="fm-tour__copy">
-                <h3 class="fm-tour__act-title">{{ activeAct.title }}</h3>
-                <p class="fm-tour__act-desc">{{ activeAct.description }}</p>
+              <div :key="displayedDesktopAct.id" class="fm-tour__copy">
+                <h3 class="fm-tour__act-title">{{ displayedDesktopAct.title }}</h3>
+                <p class="fm-tour__act-desc">{{ displayedDesktopAct.description }}</p>
 
-                <!-- Destaques interativos sincronizados com os callouts -->
+                <!-- Destaques interativos sincronizados com os callouts / capítulos -->
                 <ul class="fm-tour__highlights" aria-label="Destaques desta tela">
                   <li
-                    v-for="(callout, cIdx) in activeAct.callouts"
+                    v-for="(callout, cIdx) in displayedDesktopAct.callouts"
                     :key="callout.label"
                     class="fm-tour__highlight-item"
-                    :class="{ 'is-hovered': hoveredCallout === cIdx }"
-                    @mouseenter="hoveredCallout = cIdx"
-                    @mouseleave="hoveredCallout = null"
-                    @focusin="hoveredCallout = cIdx"
-                    @focusout="hoveredCallout = null"
+                    :class="{ 'is-hovered': !isVideoMode && hoveredCallout === cIdx }"
+                    @mouseenter="!isVideoMode && (hoveredCallout = cIdx)"
+                    @mouseleave="!isVideoMode && (hoveredCallout = null)"
+                    @focusin="!isVideoMode && (hoveredCallout = cIdx)"
+                    @focusout="!isVideoMode && (hoveredCallout = null)"
                   >
                     <button
                       type="button"
                       class="fm-tour__highlight-btn"
-                      @click="hoveredCallout = hoveredCallout === cIdx ? null : cIdx"
+                      @click="
+                        isVideoMode
+                          ? seekToVideoChapter(displayedDesktopIndex, true)
+                          : (hoveredCallout = hoveredCallout === cIdx ? null : cIdx)
+                      "
                     >
                       <span class="fm-tour__highlight-index" aria-hidden="true">
                         {{ cIdx + 1 }}
@@ -83,7 +116,41 @@
               </div>
             </Transition>
 
-            <div class="fm-tour__actions">
+            <!-- Ações do modo Vídeo no Desktop -->
+            <div v-if="isVideoMode" class="fm-tour__actions">
+              <button
+                type="button"
+                class="fm-tour__play-btn"
+                :class="{ 'is-playing': isVideoPlaying }"
+                :aria-pressed="isVideoPlaying"
+                :aria-label="videoPlayAriaLabel"
+                @click="toggleVideoPlayback"
+              >
+                <q-icon :name="videoPlayIcon" size="18px" />
+                <span>{{ videoPlayLabel }}</span>
+              </button>
+
+              <button
+                type="button"
+                class="fm-tour__next-btn"
+                @click="nextOrRestartVideoChapter"
+              >
+                <span>
+                  {{
+                    displayedDesktopIndex < ACTS.length - 1
+                      ? `Próximo: ${displayedDesktopNextLabel}`
+                      : 'Rever do início'
+                  }}
+                </span>
+                <q-icon
+                  :name="displayedDesktopIndex < ACTS.length - 1 ? 'skip_next' : 'replay'"
+                  size="17px"
+                />
+              </button>
+            </div>
+
+            <!-- Ações do modo Passar sozinho no Desktop -->
+            <div v-else class="fm-tour__actions">
               <button
                 type="button"
                 class="fm-tour__play-btn"
@@ -121,93 +188,141 @@
             </div>
           </div>
 
-          <!-- Moldura cinematográfica do print real (16:10) -->
+          <!-- Moldura cinematográfica (16:10): Vídeo real ou Prints interativos -->
           <div class="fm-tour__showcase">
             <div class="fm-tour__browser">
               <!-- Barra minimalista estilo macOS (sem URL falsa) -->
-              <div class="fm-tour__browser-bar" aria-hidden="true">
-                <span class="fm-tour__traffic">
+              <div class="fm-tour__browser-bar">
+                <span class="fm-tour__traffic" aria-hidden="true">
                   <i class="fm-tour__dot fm-tour__dot--red" />
                   <i class="fm-tour__dot fm-tour__dot--yellow" />
                   <i class="fm-tour__dot fm-tour__dot--green" />
                 </span>
                 <span class="fm-tour__browser-label">
-                  <q-icon :name="activeAct.icon" size="13px" />
-                  <span>FinanMap · {{ activeAct.label }}</span>
+                  <q-icon :name="displayedDesktopAct.icon" size="13px" />
+                  <span>FinanMap · {{ displayedDesktopAct.label }}</span>
                 </span>
-                <span class="fm-tour__browser-theme">
+                <div v-if="isVideoMode" class="fm-tour__browser-tools">
+                  <span class="fm-tour__video-timer" aria-hidden="true">{{ formattedVideoTime }}</span>
+                  <button
+                    type="button"
+                    class="fm-tour__fullscreen-btn"
+                    aria-label="Abrir vídeo do tour em tela cheia"
+                    title="Tela cheia"
+                    @click="openVideoFullscreen"
+                  >
+                    <q-icon name="fullscreen" size="17px" />
+                  </button>
+                </div>
+                <span v-else class="fm-tour__browser-theme" aria-hidden="true">
                   <q-icon :name="isDark ? 'dark_mode' : 'light_mode'" size="13px" />
                 </span>
               </div>
 
-              <!-- Viewport 16:10 exato para alinhamento percentual milimétrico -->
+              <!-- Viewport 16:10 exato -->
               <div class="fm-tour__viewport">
-                <div
-                  v-if="isAutoPlaying"
-                  class="fm-tour__autoplay-bar"
-                  aria-hidden="true"
-                  :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
-                />
-
-                <div
-                  v-for="(act, idx) in ACTS"
-                  :key="act.id"
-                  class="fm-tour__layer"
-                  :class="{ 'is-active': idx === activeIndex }"
-                  :style="getLayerStyle(idx)"
-                  :aria-hidden="idx !== activeIndex"
-                >
-                  <!-- Tema claro e escuro montados para crossfade instantâneo -->
-                  <img
-                    :src="act.lightImg"
-                    :alt="`Tela ${act.label} do FinanMap em tema claro`"
-                    class="fm-tour__img"
-                    :class="{ 'is-visible': !isDark }"
-                    width="2880"
-                    height="1800"
-                    decoding="async"
-                    :loading="Math.abs(idx - activeIndex) <= 1 ? 'eager' : 'lazy'"
-                    :fetchpriority="idx === activeIndex && !isDark ? 'high' : undefined"
-                    draggable="false"
-                  />
-                  <img
-                    :src="act.darkImg"
-                    :alt="`Tela ${act.label} do FinanMap em tema escuro`"
-                    class="fm-tour__img"
-                    :class="{ 'is-visible': isDark }"
-                    width="2880"
-                    height="1800"
-                    decoding="async"
-                    :loading="Math.abs(idx - activeIndex) <= 1 ? 'eager' : 'lazy'"
-                    :fetchpriority="idx === activeIndex && isDark ? 'high' : undefined"
-                    draggable="false"
+                <template v-if="isVideoMode">
+                  <video
+                    ref="desktopVideoRef"
+                    class="fm-tour__video"
+                    :src="shouldLoadVideo ? tourDesktopDark : undefined"
+                    :poster="mesAMesDark"
+                    muted
+                    playsinline
+                    preload="metadata"
+                    aria-label="Vídeo demonstrativo navegando pelas 6 telas do FinanMap no desktop"
+                    @loadedmetadata="onVideoLoadedMetadata"
+                    @timeupdate="onVideoTimeUpdate"
+                    @play="onVideoPlay"
+                    @pause="onVideoPause"
+                    @ended="onVideoEnded"
+                    @click="toggleVideoPlayback"
                   />
 
-                  <!-- Callouts ancorados no frame 16:10 -->
-                  <div class="fm-tour__callouts" aria-hidden="true">
-                    <div
-                      v-for="(callout, cIdx) in act.callouts"
-                      :key="callout.label"
-                      class="fm-callout"
-                      :class="[
-                        `fm-callout--${callout.placement}`,
-                        `fm-callout--align-${callout.align}`,
-                        {
-                          'is-show': isCalloutVisible(idx),
-                          'is-emphasized': idx === activeIndex && hoveredCallout === cIdx,
-                        },
-                      ]"
-                      :style="getCalloutStyle(callout, cIdx)"
-                    >
-                      <span class="fm-callout__pin">
-                        <span class="fm-callout__ring" />
-                        <span class="fm-callout__dot" />
-                      </span>
-                      <span class="fm-callout__stem" />
-                      <span class="fm-callout__label">{{ callout.label }}</span>
+                  <button
+                    v-if="!isVideoPlaying"
+                    type="button"
+                    class="fm-tour__video-overlay-btn"
+                    :aria-label="videoPlayAriaLabel"
+                    @click="toggleVideoPlayback"
+                  >
+                    <span class="fm-tour__video-overlay-circle">
+                      <q-icon :name="isVideoEnded ? 'replay' : 'play_arrow'" size="28px" />
+                    </span>
+                    <span class="fm-tour__video-overlay-text">
+                      {{ isVideoEnded ? 'Assistir novamente' : 'Reproduzir demonstração' }}
+                    </span>
+                  </button>
+                </template>
+
+                <template v-else>
+                  <div
+                    v-if="isAutoPlaying"
+                    class="fm-tour__autoplay-bar"
+                    aria-hidden="true"
+                    :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
+                  />
+
+                  <div
+                    v-for="(act, idx) in ACTS"
+                    :key="act.id"
+                    class="fm-tour__layer"
+                    :class="{ 'is-active': idx === activeIndex }"
+                    :style="getLayerStyle(idx)"
+                    :aria-hidden="idx !== activeIndex"
+                  >
+                    <!-- Tema claro e escuro montados para crossfade instantâneo -->
+                    <img
+                      :src="act.lightImg"
+                      :alt="`Tela ${act.label} do FinanMap em tema claro`"
+                      class="fm-tour__img"
+                      :class="{ 'is-visible': !isDark }"
+                      width="2880"
+                      height="1800"
+                      decoding="async"
+                      :loading="Math.abs(idx - activeIndex) <= 1 ? 'eager' : 'lazy'"
+                      :fetchpriority="idx === activeIndex && !isDark ? 'high' : undefined"
+                      draggable="false"
+                    />
+                    <img
+                      :src="act.darkImg"
+                      :alt="`Tela ${act.label} do FinanMap em tema escuro`"
+                      class="fm-tour__img"
+                      :class="{ 'is-visible': isDark }"
+                      width="2880"
+                      height="1800"
+                      decoding="async"
+                      :loading="Math.abs(idx - activeIndex) <= 1 ? 'eager' : 'lazy'"
+                      :fetchpriority="idx === activeIndex && isDark ? 'high' : undefined"
+                      draggable="false"
+                    />
+
+                    <!-- Callouts ancorados no frame 16:10 -->
+                    <div class="fm-tour__callouts" aria-hidden="true">
+                      <div
+                        v-for="(callout, cIdx) in act.callouts"
+                        :key="callout.label"
+                        class="fm-callout"
+                        :class="[
+                          `fm-callout--${callout.placement}`,
+                          `fm-callout--align-${callout.align}`,
+                          {
+                            'is-show': isCalloutVisible(idx),
+                            'is-emphasized': idx === activeIndex && hoveredCallout === cIdx,
+                          },
+                        ]"
+                        :style="getCalloutStyle(callout, cIdx)"
+                      >
+                        <span class="fm-callout__pin">
+                          <span class="fm-callout__ring" />
+                          <span class="fm-callout__dot" />
+                        </span>
+                        <span class="fm-callout__stem" />
+                        <span class="fm-callout__label">{{ callout.label }}</span>
+                      </div>
                     </div>
                   </div>
-                </div>
+                </template>
 
                 <!-- Reflexo/vinheta sutil de acabamento -->
                 <div class="fm-tour__viewport-vignette" aria-hidden="true" />
@@ -218,14 +333,22 @@
           <!-- Trilho vertical lateral -->
           <nav
             class="fm-tour__rail"
-            :class="{ 'is-autoplaying': isAutoPlaying }"
+            :class="{ 'is-autoplaying': isDesktopPlayingActive }"
             aria-label="Navegação vertical entre atos do tour"
           >
-            <span class="fm-tour__rail-counter" aria-hidden="true">{{ formattedIndex }}</span>
+            <span class="fm-tour__rail-counter" aria-hidden="true">
+              {{ displayedDesktopFormattedIndex }}
+            </span>
 
             <div class="fm-tour__rail-track">
-              <div class="fm-tour__rail-fill" :style="{ height: `${displayProgressPercent}%` }" />
-              <div class="fm-tour__rail-thumb" :style="{ top: `${displayProgressPercent}%` }" />
+              <div
+                class="fm-tour__rail-fill"
+                :style="{ height: `${effectiveDesktopProgressPercent}%` }"
+              />
+              <div
+                class="fm-tour__rail-thumb"
+                :style="{ top: `${effectiveDesktopProgressPercent}%` }"
+              />
 
               <button
                 v-for="(act, idx) in ACTS"
@@ -233,13 +356,13 @@
                 type="button"
                 class="fm-tour__rail-node"
                 :class="{
-                  'is-active': idx === activeIndex,
-                  'is-passed': idx < activeIndex,
+                  'is-active': idx === displayedDesktopIndex,
+                  'is-passed': idx < displayedDesktopIndex,
                 }"
                 :style="{ top: `${(idx / (ACTS.length - 1)) * 100}%` }"
                 :aria-label="`Ir para ${act.label}`"
-                :aria-current="idx === activeIndex ? 'step' : undefined"
-                @click="handleSelectAct(idx)"
+                :aria-current="idx === displayedDesktopIndex ? 'step' : undefined"
+                @click="onDesktopChapterSelect(idx)"
               >
                 <span class="fm-tour__rail-node-dot" />
                 <span class="fm-tour__rail-node-label">{{ act.shortLabel }}</span>
@@ -251,7 +374,7 @@
         </div>
 
         <!-- Scrubber horizontal inferior interativo -->
-        <div class="fm-tour__scrubber" :class="{ 'is-autoplaying': isAutoPlaying }">
+        <div class="fm-tour__scrubber" :class="{ 'is-autoplaying': isDesktopPlayingActive }">
           <div
             ref="scrubberTrackRef"
             class="fm-tour__scrubber-track"
@@ -259,8 +382,14 @@
             @pointerdown="onScrubberPointerDown"
           >
             <div class="fm-tour__scrubber-rail">
-              <div class="fm-tour__scrubber-fill" :style="{ width: `${displayProgressPercent}%` }" />
-              <div class="fm-tour__scrubber-knob" :style="{ left: `${displayProgressPercent}%` }" />
+              <div
+                class="fm-tour__scrubber-fill"
+                :style="{ width: `${effectiveDesktopProgressPercent}%` }"
+              />
+              <div
+                class="fm-tour__scrubber-knob"
+                :style="{ left: `${effectiveDesktopProgressPercent}%` }"
+              />
             </div>
           </div>
 
@@ -272,15 +401,18 @@
               type="button"
               role="tab"
               class="fm-tour__scrubber-step"
-              :class="{ 'is-active': idx === activeIndex, 'is-passed': idx < activeIndex }"
-              :aria-selected="idx === activeIndex"
-              :tabindex="idx === activeIndex ? 0 : -1"
+              :class="{
+                'is-active': idx === displayedDesktopIndex,
+                'is-passed': idx < displayedDesktopIndex,
+              }"
+              :aria-selected="idx === displayedDesktopIndex"
+              :tabindex="idx === displayedDesktopIndex ? 0 : -1"
               :aria-label="`Ato ${idx + 1}: ${act.label}`"
-              @click="handleSelectAct(idx)"
+              @click="onDesktopChapterSelect(idx)"
               @keydown="onTablistKeydown($event, idx, false)"
             >
               <span
-                v-if="isAutoPlaying && idx === autoPlayActIndex"
+                v-if="!isVideoMode && isAutoPlaying && idx === autoPlayActIndex"
                 class="fm-tour__step-progress"
                 aria-hidden="true"
                 :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
@@ -302,12 +434,44 @@
         </div>
         <h2 class="fm-tour__section-title">Conheça cada tela em detalhes</h2>
         <p class="fm-tour__compact-subtitle">
-          Selecione um módulo para ver o aplicativo real por dentro.
+          {{
+            isVideoMode
+              ? 'Assista à navegação real otimizada para celular ou toque em um módulo para pular direto.'
+              : 'Selecione um módulo para explorar cada tela no seu ritmo.'
+          }}
         </p>
+
+        <div
+          v-if="!isMobileViewport"
+          class="fm-tour__mode-switch fm-tour__mode-switch--compact"
+          role="group"
+          aria-label="Modo de exploração do tour"
+        >
+          <button
+            type="button"
+            class="fm-tour__mode-btn"
+            :class="{ 'is-active': isVideoMode }"
+            :aria-pressed="isVideoMode"
+            @click="selectTourMode('video')"
+          >
+            <q-icon name="smart_display" size="17px" />
+            <span>Assistir vídeo</span>
+          </button>
+          <button
+            type="button"
+            class="fm-tour__mode-btn"
+            :class="{ 'is-active': !isVideoMode }"
+            :aria-pressed="!isVideoMode"
+            @click="selectTourMode('interactive')"
+          >
+            <q-icon name="touch_app" size="17px" />
+            <span>Passar sozinho</span>
+          </button>
+        </div>
       </header>
 
       <!-- Seletor de capítulos em pills roláveis -->
-      <div class="fm-tour__pills-wrap">
+      <div ref="pillsWrapRef" class="fm-tour__pills-wrap">
         <div class="fm-tour__pills" role="tablist" aria-label="Módulos do FinanMap">
           <button
             v-for="(act, idx) in ACTS"
@@ -317,11 +481,11 @@
             type="button"
             role="tab"
             class="fm-tour__pill"
-            :class="{ 'is-active': idx === compactIndex }"
-            :aria-selected="idx === compactIndex"
+            :class="{ 'is-active': idx === displayedCompactIndex }"
+            :aria-selected="idx === displayedCompactIndex"
             :aria-controls="'fm-tour-compact-panel'"
-            :tabindex="idx === compactIndex ? 0 : -1"
-            @click="selectCompactAct(idx)"
+            :tabindex="idx === displayedCompactIndex ? 0 : -1"
+            @click="onCompactChapterSelect(idx)"
             @keydown="onTablistKeydown($event, idx, true)"
           >
             <q-icon :name="act.icon" size="16px" />
@@ -337,129 +501,295 @@
       <div
         id="fm-tour-compact-panel"
         role="tabpanel"
-        :aria-labelledby="`fm-tour-compact-tab-${compactAct.id}`"
+        :aria-labelledby="`fm-tour-compact-tab-${displayedCompactAct.id}`"
         class="fm-tour__compact-panel"
       >
-        <!-- Frame do print real nítido em 16:10 (sem callouts espremidos) -->
-        <div class="fm-tour__compact-browser">
-          <div class="fm-tour__browser-bar fm-tour__browser-bar--compact" aria-hidden="true">
-            <span class="fm-tour__traffic">
-              <i class="fm-tour__dot fm-tour__dot--red" />
-              <i class="fm-tour__dot fm-tour__dot--yellow" />
-              <i class="fm-tour__dot fm-tour__dot--green" />
-            </span>
-            <span class="fm-tour__browser-label">
-              <q-icon :name="compactAct.icon" size="13px" />
-              <span>FinanMap · {{ compactAct.label }}</span>
-            </span>
-            <span class="fm-tour__compact-counter">{{ compactFormattedIndex }} / {{ formattedTotal }}</span>
-          </div>
+        <!-- ===== VISÃO EM VÍDEO MOBILE (9:16 grande e legível no celular) ===== -->
+        <div v-if="isVideoMode" class="fm-tour__compact-video-grid">
+          <div class="fm-tour__phone">
+            <div class="fm-tour__phone-bar">
+              <span class="fm-tour__phone-notch" aria-hidden="true" />
+              <span class="fm-tour__phone-label">
+                <q-icon :name="displayedCompactAct.icon" size="13px" />
+                <span>{{ displayedCompactAct.label }}</span>
+              </span>
+              <span class="fm-tour__phone-counter">
+                {{ displayedCompactFormattedIndex }} / {{ formattedTotal }}
+              </span>
+            </div>
 
-          <div :key="compactAct.id" class="fm-tour__compact-viewport">
-            <img
-              :src="compactAct.lightImg"
-              :alt="`Tela ${compactAct.label} do FinanMap em tema claro`"
-              class="fm-tour__img"
-              :class="{ 'is-visible': !isDark }"
-              width="2880"
-              height="1800"
-              decoding="async"
-              draggable="false"
-            />
-            <img
-              :src="compactAct.darkImg"
-              :alt="`Tela ${compactAct.label} do FinanMap em tema escuro`"
-              class="fm-tour__img"
-              :class="{ 'is-visible': isDark }"
-              width="2880"
-              height="1800"
-              decoding="async"
-              draggable="false"
-            />
-          </div>
-
-          <!-- Barra contínua de progresso do modo compacto -->
-          <div
-            class="fm-tour__compact-scrubber"
-            :class="{ 'is-autoplaying': isAutoPlaying }"
-            aria-hidden="true"
-          >
-            <div
-              class="fm-tour__compact-scrubber-fill"
-              :style="{ width: `${compactDisplayProgressPercent}%` }"
-            />
-          </div>
-        </div>
-
-        <!-- Detalhes do ato selecionado -->
-        <div class="fm-tour__compact-card">
-          <div class="fm-tour__compact-meta">
-            <span class="fm-tour__act-pill">
-              <q-icon :name="compactAct.icon" size="15px" />
-              <span>{{ compactAct.shortLabel }}</span>
-            </span>
-            <button
-              type="button"
-              class="fm-tour__play-btn fm-tour__play-btn--compact"
-              :class="{ 'is-playing': isAutoPlaying }"
-              :aria-pressed="isAutoPlaying"
-              :aria-label="autoPlayAriaLabel"
-              @click="toggleAutoPlay"
-            >
-              <span
-                v-if="isAutoPlaying"
-                class="fm-tour__play-fill"
-                aria-hidden="true"
-                :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
+            <div class="fm-tour__phone-viewport">
+              <video
+                ref="mobileVideoRef"
+                class="fm-tour__video fm-tour__video--mobile"
+                :src="shouldLoadVideo ? tourMobileDark : undefined"
+                :poster="tourMobilePosterDark"
+                muted
+                playsinline
+                preload="metadata"
+                aria-label="Vídeo demonstrativo da versão mobile do FinanMap percorrendo os 6 módulos"
+                @loadedmetadata="onVideoLoadedMetadata"
+                @timeupdate="onVideoTimeUpdate"
+                @play="onVideoPlay"
+                @pause="onVideoPause"
+                @ended="onVideoEnded"
+                @click="toggleVideoPlayback"
               />
-              <q-icon :name="isAutoPlaying ? 'pause' : 'play_arrow'" size="16px" />
-              <span>{{ isAutoPlaying ? 'Pausar' : 'Reproduzir' }}</span>
-            </button>
+
+              <button
+                v-if="!isVideoPlaying"
+                type="button"
+                class="fm-tour__video-overlay-btn fm-tour__video-overlay-btn--mobile"
+                :aria-label="videoPlayAriaLabel"
+                @click="toggleVideoPlayback"
+              >
+                <span class="fm-tour__video-overlay-circle">
+                  <q-icon :name="isVideoEnded ? 'replay' : 'play_arrow'" size="28px" />
+                </span>
+                <span class="fm-tour__video-overlay-text">
+                  {{ isVideoEnded ? 'Assistir novamente' : 'Tocar demonstração' }}
+                </span>
+              </button>
+            </div>
+
+            <!-- Scrubber e controles do vídeo mobile -->
+            <div class="fm-tour__phone-controls">
+              <div
+                ref="mobileVideoTrackRef"
+                class="fm-tour__video-slider"
+                role="slider"
+                tabindex="0"
+                aria-label="Progresso do vídeo do tour"
+                :aria-valuemin="0"
+                :aria-valuemax="Math.max(1, Math.round(effectiveVideoDuration))"
+                :aria-valuenow="Math.round(videoCurrentTime)"
+                :aria-valuetext="`${displayedCompactAct.label} (${formattedVideoTime})`"
+                @pointerdown="onMobileVideoSliderPointerDown"
+                @keydown="onVideoSliderKeydown"
+              >
+                <div class="fm-tour__video-slider-rail">
+                  <div
+                    class="fm-tour__video-slider-fill"
+                    :style="{ width: `${videoProgressPercent}%` }"
+                  />
+                  <div
+                    class="fm-tour__video-slider-knob"
+                    :style="{ left: `${videoProgressPercent}%` }"
+                  />
+                </div>
+              </div>
+
+              <div class="fm-tour__phone-actions">
+                <button
+                  type="button"
+                  class="fm-tour__play-btn fm-tour__play-btn--compact"
+                  :class="{ 'is-playing': isVideoPlaying }"
+                  :aria-pressed="isVideoPlaying"
+                  :aria-label="videoPlayAriaLabel"
+                  @click="toggleVideoPlayback"
+                >
+                  <q-icon :name="videoPlayIcon" size="17px" />
+                  <span>{{ isVideoPlaying ? 'Pausar' : isVideoEnded ? 'Rever' : 'Reproduzir' }}</span>
+                </button>
+
+                <span class="fm-tour__video-timer fm-tour__video-timer--mobile">
+                  {{ formattedVideoTime }}
+                </span>
+
+                <button
+                  type="button"
+                  class="fm-tour__fullscreen-pill"
+                  aria-label="Abrir vídeo em tela cheia"
+                  @click="openVideoFullscreen"
+                >
+                  <q-icon name="fullscreen" size="18px" />
+                  <span>Tela cheia</span>
+                </button>
+              </div>
+            </div>
           </div>
 
-        <h3 class="fm-tour__compact-title">{{ compactAct.title }}</h3>
-        <p class="fm-tour__compact-desc">{{ compactAct.description }}</p>
+          <!-- Card sincronizado com o capítulo atual do vídeo -->
+          <div class="fm-tour__compact-card">
+            <div class="fm-tour__compact-meta">
+              <span class="fm-tour__act-pill">
+                <q-icon :name="displayedCompactAct.icon" size="15px" />
+                <span>{{ displayedCompactAct.shortLabel }}</span>
+              </span>
+              <span class="fm-tour__compact-step">
+                Capítulo {{ displayedCompactFormattedIndex }} de {{ formattedTotal }}
+              </span>
+            </div>
 
-        <ul class="fm-tour__compact-list" aria-label="Destaques desta tela">
-          <li v-for="callout in compactAct.callouts" :key="callout.label">
-            <span class="fm-tour__compact-check" aria-hidden="true">
-              <q-icon name="check" size="13px" />
-            </span>
-            <span>{{ callout.label }}</span>
-          </li>
-        </ul>
+            <h3 class="fm-tour__compact-title">{{ displayedCompactAct.title }}</h3>
+            <p class="fm-tour__compact-desc">{{ displayedCompactAct.description }}</p>
 
-        <!-- Controles Anterior / Próximo -->
-        <div class="fm-tour__compact-nav">
-          <button
-            type="button"
-            class="fm-tour__nav-btn fm-tour__nav-btn--ghost"
-            :disabled="compactIndex === 0"
-            @click="selectCompactAct(compactIndex - 1)"
-          >
-            <q-icon name="chevron_left" size="18px" />
-            <span>Anterior</span>
-          </button>
+            <ul class="fm-tour__compact-list" aria-label="Destaques desta tela">
+              <li v-for="callout in displayedCompactAct.callouts" :key="callout.label">
+                <span class="fm-tour__compact-check" aria-hidden="true">
+                  <q-icon name="check" size="13px" />
+                </span>
+                <span>{{ callout.label }}</span>
+              </li>
+            </ul>
 
-          <div class="fm-tour__compact-dots" aria-hidden="true">
-            <i
-              v-for="(act, idx) in ACTS"
-              :key="act.id"
-              :class="{ 'is-active': idx === compactIndex }"
-            />
+            <div class="fm-tour__compact-nav">
+              <button
+                type="button"
+                class="fm-tour__nav-btn fm-tour__nav-btn--ghost"
+                :disabled="displayedCompactIndex === 0"
+                @click="seekToVideoChapter(displayedCompactIndex - 1, true)"
+              >
+                <q-icon name="chevron_left" size="18px" />
+                <span>Anterior</span>
+              </button>
+
+              <div class="fm-tour__compact-dots" aria-hidden="true">
+                <i
+                  v-for="(act, idx) in ACTS"
+                  :key="act.id"
+                  :class="{ 'is-active': idx === displayedCompactIndex }"
+                />
+              </div>
+
+              <button
+                type="button"
+                class="fm-tour__nav-btn fm-tour__nav-btn--primary"
+                :disabled="displayedCompactIndex === ACTS.length - 1"
+                @click="seekToVideoChapter(displayedCompactIndex + 1, true)"
+              >
+                <span>Próximo</span>
+                <q-icon name="chevron_right" size="18px" />
+              </button>
+            </div>
           </div>
-
-          <button
-            type="button"
-            class="fm-tour__nav-btn fm-tour__nav-btn--primary"
-            :disabled="compactIndex === ACTS.length - 1"
-            @click="selectCompactAct(compactIndex + 1)"
-          >
-            <span>Próximo</span>
-            <q-icon name="chevron_right" size="18px" />
-          </button>
         </div>
-      </div>
+
+        <!-- ===== VISÃO PASSAR SOZINHO (Prints estáticos 16:10 claro/escuro) ===== -->
+        <template v-else>
+          <!-- Frame do print real nítido em 16:10 (sem callouts espremidos) -->
+          <div class="fm-tour__compact-browser">
+            <div class="fm-tour__browser-bar fm-tour__browser-bar--compact" aria-hidden="true">
+              <span class="fm-tour__traffic">
+                <i class="fm-tour__dot fm-tour__dot--red" />
+                <i class="fm-tour__dot fm-tour__dot--yellow" />
+                <i class="fm-tour__dot fm-tour__dot--green" />
+              </span>
+              <span class="fm-tour__browser-label">
+                <q-icon :name="compactAct.icon" size="13px" />
+                <span>FinanMap · {{ compactAct.label }}</span>
+              </span>
+              <span class="fm-tour__compact-counter">
+                {{ compactFormattedIndex }} / {{ formattedTotal }}
+              </span>
+            </div>
+
+            <div :key="compactAct.id" class="fm-tour__compact-viewport">
+              <img
+                :src="compactAct.lightImg"
+                :alt="`Tela ${compactAct.label} do FinanMap em tema claro`"
+                class="fm-tour__img"
+                :class="{ 'is-visible': !isDark }"
+                width="2880"
+                height="1800"
+                decoding="async"
+                draggable="false"
+              />
+              <img
+                :src="compactAct.darkImg"
+                :alt="`Tela ${compactAct.label} do FinanMap em tema escuro`"
+                class="fm-tour__img"
+                :class="{ 'is-visible': isDark }"
+                width="2880"
+                height="1800"
+                decoding="async"
+                draggable="false"
+              />
+            </div>
+
+            <!-- Barra contínua de progresso do modo compacto -->
+            <div
+              class="fm-tour__compact-scrubber"
+              :class="{ 'is-autoplaying': isAutoPlaying }"
+              aria-hidden="true"
+            >
+              <div
+                class="fm-tour__compact-scrubber-fill"
+                :style="{ width: `${compactDisplayProgressPercent}%` }"
+              />
+            </div>
+          </div>
+
+          <!-- Detalhes do ato selecionado -->
+          <div class="fm-tour__compact-card">
+            <div class="fm-tour__compact-meta">
+              <span class="fm-tour__act-pill">
+                <q-icon :name="compactAct.icon" size="15px" />
+                <span>{{ compactAct.shortLabel }}</span>
+              </span>
+              <button
+                type="button"
+                class="fm-tour__play-btn fm-tour__play-btn--compact"
+                :class="{ 'is-playing': isAutoPlaying }"
+                :aria-pressed="isAutoPlaying"
+                :aria-label="autoPlayAriaLabel"
+                @click="toggleAutoPlay"
+              >
+                <span
+                  v-if="isAutoPlaying"
+                  class="fm-tour__play-fill"
+                  aria-hidden="true"
+                  :style="{ transform: `scaleX(${autoPlayProgress.toFixed(4)})` }"
+                />
+                <q-icon :name="isAutoPlaying ? 'pause' : 'play_arrow'" size="16px" />
+                <span>{{ isAutoPlaying ? 'Pausar' : 'Avançar auto' }}</span>
+              </button>
+            </div>
+
+            <h3 class="fm-tour__compact-title">{{ compactAct.title }}</h3>
+            <p class="fm-tour__compact-desc">{{ compactAct.description }}</p>
+
+            <ul class="fm-tour__compact-list" aria-label="Destaques desta tela">
+              <li v-for="callout in compactAct.callouts" :key="callout.label">
+                <span class="fm-tour__compact-check" aria-hidden="true">
+                  <q-icon name="check" size="13px" />
+                </span>
+                <span>{{ callout.label }}</span>
+              </li>
+            </ul>
+
+            <!-- Controles Anterior / Próximo -->
+            <div class="fm-tour__compact-nav">
+              <button
+                type="button"
+                class="fm-tour__nav-btn fm-tour__nav-btn--ghost"
+                :disabled="compactIndex === 0"
+                @click="selectCompactAct(compactIndex - 1)"
+              >
+                <q-icon name="chevron_left" size="18px" />
+                <span>Anterior</span>
+              </button>
+
+              <div class="fm-tour__compact-dots" aria-hidden="true">
+                <i
+                  v-for="(act, idx) in ACTS"
+                  :key="act.id"
+                  :class="{ 'is-active': idx === compactIndex }"
+                />
+              </div>
+
+              <button
+                type="button"
+                class="fm-tour__nav-btn fm-tour__nav-btn--primary"
+                :disabled="compactIndex === ACTS.length - 1"
+                @click="selectCompactAct(compactIndex + 1)"
+              >
+                <span>Próximo</span>
+                <q-icon name="chevron_right" size="18px" />
+              </button>
+            </div>
+          </div>
+        </template>
       </div>
     </div>
   </section>
@@ -482,6 +812,11 @@ import custosFixosLight from 'src/assets/landing/custos-fixos-light.png';
 import custosFixosDark from 'src/assets/landing/custos-fixos-dark.png';
 import compartilhadoLight from 'src/assets/landing/compartilhado-light.png';
 import compartilhadoDark from 'src/assets/landing/compartilhado-dark.png';
+import tourDesktopDark from 'src/assets/landing/tour-desktop-dark.webm';
+import tourMobileDark from 'src/assets/landing/tour-mobile-dark.webm';
+import tourMobilePosterDark from 'src/assets/landing/tour-mobile-poster-dark.png';
+
+type TourViewMode = 'video' | 'interactive';
 
 interface TourCallout {
   x: number;
@@ -501,6 +836,8 @@ interface TourAct {
   description: string;
   lightImg: string;
   darkImg: string;
+  desktopVideoStart: number;
+  mobileVideoStart: number;
   callouts: TourCallout[];
 }
 
@@ -519,6 +856,8 @@ const ACTS: TourAct[] = [
       'Rendimentos, despesas e investimentos lado a lado, com agrupamento de cartão, parcelas e status pago sem distorcer os totais.',
     lightImg: mesAMesLight,
     darkImg: mesAMesDark,
+    desktopVideoStart: 0,
+    mobileVideoStart: 0,
     callouts: [
       {
         x: 61,
@@ -556,6 +895,8 @@ const ACTS: TourAct[] = [
       'Compare períodos personalizados com sparklines de tendência, saldo total ou média mensal e distribuição por categoria.',
     lightImg: dashboardLight,
     darkImg: dashboardDark,
+    desktopVideoStart: 7.35,
+    mobileVideoStart: 6.58,
     callouts: [
       {
         x: 45,
@@ -593,6 +934,8 @@ const ACTS: TourAct[] = [
       'Acompanhe cada meta com barra de progresso, prazo restante, histórico de aportes e opção de arquivar conquistas.',
     lightImg: metasLight,
     darkImg: metasDark,
+    desktopVideoStart: 15.68,
+    mobileVideoStart: 16.38,
     callouts: [
       {
         x: 58,
@@ -630,6 +973,8 @@ const ACTS: TourAct[] = [
       'Organize desejos por prioridade, salve links de lojas e transforme a compra concluída direto em despesa do mês.',
     lightImg: comprasLight,
     darkImg: comprasDark,
+    desktopVideoStart: 21.42,
+    mobileVideoStart: 23.28,
     callouts: [
       {
         x: 36,
@@ -667,6 +1012,8 @@ const ACTS: TourAct[] = [
       'Controle vencimentos recorrentes, receba lembretes por e-mail e lance no mês com um clique.',
     lightImg: custosFixosLight,
     darkImg: custosFixosDark,
+    desktopVideoStart: 26.18,
+    mobileVideoStart: 30.35,
     callouts: [
       {
         x: 32,
@@ -704,6 +1051,8 @@ const ACTS: TourAct[] = [
       'Convide alguém por e-mail com permissão de edição ou somente leitura e alterne entre contas em um clique.',
     lightImg: compartilhadoLight,
     darkImg: compartilhadoDark,
+    desktopVideoStart: 30.5,
+    mobileVideoStart: 35.6,
     callouts: [
       {
         x: 68.5,
@@ -743,9 +1092,13 @@ function smoothStep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-// Estado reativo do palco cinematográfico e modo compacto
+// Estado reativo do palco cinematográfico, modo compacto e player em vídeo
 const sectionRef = ref<HTMLElement | null>(null);
 const scrubberTrackRef = ref<HTMLElement | null>(null);
+const pillsWrapRef = ref<HTMLElement | null>(null);
+const desktopVideoRef = ref<HTMLVideoElement | null>(null);
+const mobileVideoRef = ref<HTMLVideoElement | null>(null);
+const mobileVideoTrackRef = ref<HTMLElement | null>(null);
 
 const progress = ref(0);
 const activeIndex = ref(0);
@@ -756,6 +1109,20 @@ const compactIndex = ref(0);
 const isMobileViewport = ref(false);
 const prefersReducedMotion = ref(false);
 const anuncioCompacto = ref('');
+
+// Controle do seletor de modo: Vídeo por padrão no mobile, Passar sozinho no desktop
+const tourMode = ref<TourViewMode>('interactive');
+const hasUserChosenMode = ref(false);
+const shouldLoadVideo = ref(false);
+const isVideoPlaying = ref(false);
+const isVideoEnded = ref(false);
+const videoCurrentTime = ref(0);
+const videoDuration = ref(0);
+let isDraggingMobileVideoSlider = false;
+let hasAutoStartedMobileVideo = false;
+let videoPreloadObserver: IntersectionObserver | null = null;
+
+const isVideoMode = computed(() => isMobileViewport.value || tourMode.value === 'video');
 
 const pillRefs = ref<Array<HTMLButtonElement | null>>([]);
 const desktopTabRefs = ref<Array<HTMLButtonElement | null>>([]);
@@ -793,6 +1160,311 @@ const nextActLabel = computed(() => {
   const next = ACTS[activeIndex.value + 1];
   return next ? next.shortLabel : '';
 });
+
+// ===== Estado derivado e controles do modo Vídeo =====
+const fallbackVideoDuration = computed(() => (isCompactMode.value ? 43 : 37.37));
+const effectiveVideoDuration = computed(() =>
+  videoDuration.value > 0 ? videoDuration.value : fallbackVideoDuration.value,
+);
+
+const videoProgressPercent = computed(() => {
+  const dur = effectiveVideoDuration.value;
+  if (dur <= 0) return 0;
+  return clamp((videoCurrentTime.value / dur) * 100, 0, 100);
+});
+
+const videoChapterIndex = computed(() => {
+  const t = videoCurrentTime.value + 0.15;
+  let found = 0;
+  for (let i = 0; i < ACTS.length; i += 1) {
+    const act = ACTS[i];
+    if (!act) continue;
+    const start = isCompactMode.value ? act.mobileVideoStart : act.desktopVideoStart;
+    if (t >= start) {
+      found = i;
+    }
+  }
+  return found;
+});
+
+const displayedDesktopIndex = computed(() =>
+  isVideoMode.value ? videoChapterIndex.value : activeIndex.value,
+);
+const displayedDesktopAct = computed(() => ACTS[displayedDesktopIndex.value] ?? ACTS[0]!);
+const displayedDesktopFormattedIndex = computed(() =>
+  String(displayedDesktopIndex.value + 1).padStart(2, '0'),
+);
+const displayedDesktopNextLabel = computed(() => {
+  const next = ACTS[displayedDesktopIndex.value + 1];
+  return next ? next.shortLabel : '';
+});
+const effectiveDesktopProgressPercent = computed(() =>
+  isVideoMode.value ? videoProgressPercent.value : displayProgressPercent.value,
+);
+
+const displayedCompactIndex = computed(() =>
+  isVideoMode.value ? videoChapterIndex.value : compactIndex.value,
+);
+const displayedCompactAct = computed(() => ACTS[displayedCompactIndex.value] ?? ACTS[0]!);
+const displayedCompactFormattedIndex = computed(() =>
+  String(displayedCompactIndex.value + 1).padStart(2, '0'),
+);
+
+function formatSeconds(sec: number): string {
+  const total = Math.max(0, Math.floor(sec));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+const formattedVideoTime = computed(
+  () => `${formatSeconds(videoCurrentTime.value)} / ${formatSeconds(effectiveVideoDuration.value)}`,
+);
+
+const videoPlayIcon = computed(() => {
+  if (isVideoPlaying.value) return 'pause';
+  return isVideoEnded.value ? 'replay' : 'play_arrow';
+});
+
+const videoPlayLabel = computed(() => {
+  if (isVideoPlaying.value) return 'Pausar vídeo';
+  return isVideoEnded.value ? 'Assistir novamente' : 'Reproduzir vídeo';
+});
+
+const videoPlayAriaLabel = computed(() => {
+  if (isVideoPlaying.value) return 'Pausar vídeo demonstrativo do FinanMap';
+  return isVideoEnded.value
+    ? 'Assistir novamente ao vídeo demonstrativo do FinanMap'
+    : 'Reproduzir vídeo demonstrativo do FinanMap';
+});
+
+function getActiveVideoElement(): HTMLVideoElement | null {
+  return isCompactMode.value ? mobileVideoRef.value : desktopVideoRef.value;
+}
+
+function pauseActiveVideo() {
+  desktopVideoRef.value?.pause();
+  mobileVideoRef.value?.pause();
+  isVideoPlaying.value = false;
+}
+
+async function playActiveVideo() {
+  shouldLoadVideo.value = true;
+  await nextTick();
+  const video = getActiveVideoElement();
+  if (!video) return;
+  if (isVideoEnded.value || (video.duration && video.currentTime >= video.duration - 0.1)) {
+    video.currentTime = 0;
+    videoCurrentTime.value = 0;
+    isVideoEnded.value = false;
+  }
+  try {
+    await video.play();
+    isVideoPlaying.value = true;
+  } catch {
+    isVideoPlaying.value = false;
+  }
+}
+
+function toggleVideoPlayback() {
+  if (isVideoPlaying.value) {
+    pauseActiveVideo();
+  } else {
+    void playActiveVideo();
+  }
+}
+
+function onVideoLoadedMetadata(event: Event) {
+  const target = event.target as HTMLVideoElement | null;
+  if (target && Number.isFinite(target.duration) && target.duration > 0) {
+    videoDuration.value = target.duration;
+  }
+}
+
+function onVideoTimeUpdate(event: Event) {
+  const target = event.target as HTMLVideoElement | null;
+  if (!target) return;
+  videoCurrentTime.value = target.currentTime;
+  if (Number.isFinite(target.duration) && target.duration > 0) {
+    videoDuration.value = target.duration;
+  }
+}
+
+function onVideoPlay() {
+  isVideoPlaying.value = true;
+  isVideoEnded.value = false;
+}
+
+function onVideoPause() {
+  isVideoPlaying.value = false;
+}
+
+function onVideoEnded() {
+  isVideoPlaying.value = false;
+  isVideoEnded.value = true;
+}
+
+async function seekToVideoChapter(index: number, autoPlayAfterSeek = true) {
+  const safeIdx = clamp(index, 0, ACTS.length - 1);
+  const act = ACTS[safeIdx];
+  if (!act) return;
+
+  shouldLoadVideo.value = true;
+  await nextTick();
+  const targetTime = isCompactMode.value ? act.mobileVideoStart : act.desktopVideoStart;
+  videoCurrentTime.value = targetTime;
+  isVideoEnded.value = false;
+
+  const video = getActiveVideoElement();
+  if (video) {
+    try {
+      video.currentTime = targetTime;
+    } catch {
+      // Caso metadata ainda não tenha carregado, aplica assim que carregar
+      video.addEventListener(
+        'loadedmetadata',
+        () => {
+          video.currentTime = targetTime;
+        },
+        { once: true },
+      );
+    }
+  }
+
+  if (autoPlayAfterSeek) {
+    void playActiveVideo();
+  }
+}
+
+function nextOrRestartVideoChapter() {
+  if (displayedDesktopIndex.value < ACTS.length - 1) {
+    void seekToVideoChapter(displayedDesktopIndex.value + 1, true);
+  } else {
+    void seekToVideoChapter(0, true);
+  }
+}
+
+function openVideoFullscreen() {
+  const video = getActiveVideoElement() as
+    | (HTMLVideoElement & { webkitEnterFullscreen?: () => void })
+    | null;
+  if (!video) return;
+  if (typeof video.requestFullscreen === 'function') {
+    void video.requestFullscreen().catch(() => undefined);
+  } else if (typeof video.webkitEnterFullscreen === 'function') {
+    video.webkitEnterFullscreen();
+  }
+}
+
+function seekVideoByRatio(ratio: number) {
+  const dur = effectiveVideoDuration.value;
+  if (dur <= 0) return;
+  const nextTime = clamp(ratio, 0, 1) * dur;
+  videoCurrentTime.value = nextTime;
+  isVideoEnded.value = false;
+  const video = getActiveVideoElement();
+  if (video && Number.isFinite(video.duration) && video.duration > 0) {
+    video.currentTime = nextTime;
+  }
+}
+
+function scrubMobileVideoFromClientX(clientX: number) {
+  const track = mobileVideoTrackRef.value;
+  if (!track) return;
+  const rect = track.getBoundingClientRect();
+  if (rect.width <= 0) return;
+  shouldLoadVideo.value = true;
+  seekVideoByRatio((clientX - rect.left) / rect.width);
+}
+
+function onMobileVideoSliderPointerDown(event: PointerEvent) {
+  isDraggingMobileVideoSlider = true;
+  scrubMobileVideoFromClientX(event.clientX);
+  window.addEventListener('pointermove', onMobileVideoSliderPointerMove);
+  window.addEventListener('pointerup', onMobileVideoSliderPointerUp);
+  window.addEventListener('pointercancel', onMobileVideoSliderPointerUp);
+}
+
+function onMobileVideoSliderPointerMove(event: PointerEvent) {
+  if (!isDraggingMobileVideoSlider) return;
+  scrubMobileVideoFromClientX(event.clientX);
+}
+
+function onMobileVideoSliderPointerUp() {
+  isDraggingMobileVideoSlider = false;
+  window.removeEventListener('pointermove', onMobileVideoSliderPointerMove);
+  window.removeEventListener('pointerup', onMobileVideoSliderPointerUp);
+  window.removeEventListener('pointercancel', onMobileVideoSliderPointerUp);
+}
+
+function onVideoSliderKeydown(event: KeyboardEvent) {
+  const dur = effectiveVideoDuration.value;
+  if (dur <= 0) return;
+  if (event.key === 'ArrowRight') {
+    event.preventDefault();
+    seekVideoByRatio((videoCurrentTime.value + 3) / dur);
+  } else if (event.key === 'ArrowLeft') {
+    event.preventDefault();
+    seekVideoByRatio((videoCurrentTime.value - 3) / dur);
+  } else if (event.key === 'Home') {
+    event.preventDefault();
+    seekVideoByRatio(0);
+  } else if (event.key === 'End') {
+    event.preventDefault();
+    seekVideoByRatio(1);
+  }
+}
+
+async function selectTourMode(mode: TourViewMode) {
+  if (isMobileViewport.value && mode === 'interactive') return;
+  hasUserChosenMode.value = true;
+  if (tourMode.value === mode) return;
+
+  const previousActIdx = isCompactMode.value
+    ? displayedCompactIndex.value
+    : displayedDesktopIndex.value;
+
+  stopAutoPlay();
+
+  // Ao sair do palco sticky 460vh para o modo vídeo no desktop, mantém o topo da seção alinhado
+  const wasStickyDesktop = !isCompactMode.value && tourMode.value === 'interactive';
+  const sectionTopBefore =
+    sectionRef.value && typeof window !== 'undefined'
+      ? window.scrollY + sectionRef.value.getBoundingClientRect().top
+      : null;
+
+  tourMode.value = mode;
+
+  if (mode === 'video') {
+    shouldLoadVideo.value = true;
+    await nextTick();
+    if (wasStickyDesktop && sectionTopBefore !== null) {
+      window.scrollTo({ top: Math.max(0, sectionTopBefore - 24), behavior: 'auto' });
+    }
+    await seekToVideoChapter(previousActIdx, !prefersReducedMotion.value);
+  } else {
+    pauseActiveVideo();
+    if (isCompactMode.value) {
+      compactIndex.value = previousActIdx;
+    } else {
+      activeIndex.value = previousActIdx;
+      await nextTick();
+      measureScrollProgress();
+      scrollToAct(previousActIdx, 'auto');
+    }
+  }
+}
+
+function centerCompactPillHorizontally(idx: number) {
+  const wrap = pillsWrapRef.value;
+  const pill = pillRefs.value[idx];
+  if (!wrap || !pill) return;
+  const targetLeft = pill.offsetLeft - wrap.clientWidth / 2 + pill.offsetWidth / 2;
+  wrap.scrollTo({
+    left: Math.max(0, targetLeft),
+    behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
+  });
+}
 
 // ===== Modo automático (Play/Pause) =====
 const AUTOPLAY_DURATION_MS = 4800;
@@ -945,13 +1617,18 @@ function toggleAutoPlay() {
   }
 }
 
+const isDesktopPlayingActive = computed(() =>
+  isVideoMode.value ? isVideoPlaying.value : isAutoPlaying.value,
+);
+
 function onVisibilityChange() {
   if (document.hidden) {
     stopAutoPlay();
+    pauseActiveVideo();
   }
 }
 
-watch(activeIndex, (next, prev) => {
+watch(displayedDesktopIndex, (next, prev) => {
   if (next !== prev) {
     scrollDirection.value = next > prev ? 1 : -1;
     hoveredCallout.value = null;
@@ -968,11 +1645,16 @@ function updateMediaQueries() {
   if (typeof window === 'undefined') return;
   isMobileViewport.value = mobileMql ? mobileMql.matches : window.innerWidth <= 1080;
   prefersReducedMotion.value = motionMql ? motionMql.matches : false;
+  if (isMobileViewport.value) {
+    tourMode.value = 'video';
+  } else if (!hasUserChosenMode.value) {
+    tourMode.value = 'interactive';
+  }
 }
 
 function measureScrollProgress() {
   rafId = null;
-  if (isCompactMode.value) return;
+  if (isCompactMode.value || isVideoMode.value) return;
 
   const el = sectionRef.value;
   if (!el) return;
@@ -1031,6 +1713,27 @@ function selectCompactAct(index: number) {
   compactIndex.value = clamp(index, 0, ACTS.length - 1);
 }
 
+function onDesktopChapterSelect(index: number) {
+  if (isVideoMode.value) {
+    void seekToVideoChapter(index, true);
+  } else {
+    handleSelectAct(index);
+  }
+}
+
+function onCompactChapterSelect(index: number) {
+  const safeIdx = clamp(index, 0, ACTS.length - 1);
+  if (isVideoMode.value) {
+    const act = ACTS[safeIdx];
+    if (act) {
+      anuncioCompacto.value = `Pulando vídeo para ${act.label} (${safeIdx + 1} de ${ACTS.length})`;
+    }
+    void seekToVideoChapter(safeIdx, true);
+  } else {
+    selectCompactAct(safeIdx);
+  }
+}
+
 function onTablistKeydown(event: KeyboardEvent, idx: number, isCompact: boolean) {
   let destino: number | null = null;
   if (event.key === 'ArrowRight') destino = (idx + 1) % ACTS.length;
@@ -1041,10 +1744,10 @@ function onTablistKeydown(event: KeyboardEvent, idx: number, isCompact: boolean)
 
   event.preventDefault();
   if (isCompact) {
-    selectCompactAct(destino);
+    onCompactChapterSelect(destino);
     pillRefs.value[destino]?.focus();
   } else {
-    handleSelectAct(destino);
+    onDesktopChapterSelect(destino);
     desktopTabRefs.value[destino]?.focus();
   }
 }
@@ -1058,6 +1761,11 @@ function scrubFromClientX(clientX: number) {
   if (rect.width <= 0) return;
 
   const nextProgress = clamp((clientX - rect.left) / rect.width, 0, 1);
+  if (isVideoMode.value) {
+    shouldLoadVideo.value = true;
+    seekVideoByRatio(nextProgress);
+    return;
+  }
   const top = getTargetScrollForProgress(nextProgress);
   window.scrollTo({ top, behavior: 'auto' });
 }
@@ -1142,26 +1850,25 @@ function getCalloutStyle(callout: TourCallout, calloutIdx: number): CSSPropertie
 }
 
 // Sincroniza pill ativa visível, anúncio acessível e pré-carregamento no modo compacto
-watch(compactIndex, async (idx) => {
-  precarregarImagensAdjacentes(idx);
-  const act = ACTS[idx];
-  if (act && !isAutoPlaying.value) {
-    anuncioCompacto.value = `Exibindo ${act.label} (${idx + 1} de ${ACTS.length})`;
+watch(displayedCompactIndex, async (idx) => {
+  if (!isVideoMode.value) {
+    precarregarImagensAdjacentes(idx);
+    const act = ACTS[idx];
+    if (act && !isAutoPlaying.value) {
+      anuncioCompacto.value = `Exibindo ${act.label} (${idx + 1} de ${ACTS.length})`;
+    }
   }
   await nextTick();
-  const pill = pillRefs.value[idx];
-  if (pill && typeof pill.scrollIntoView === 'function') {
-    pill.scrollIntoView({
-      behavior: prefersReducedMotion.value ? 'auto' : 'smooth',
-      inline: 'center',
-      block: 'nearest',
-    });
-  }
+  centerCompactPillHorizontally(idx);
 });
 
 // Sincronia quando o viewport muda entre compacto e cinematográfico
 watch(isCompactMode, (compact) => {
   stopAutoPlay();
+  pauseActiveVideo();
+  videoCurrentTime.value = 0;
+  videoDuration.value = 0;
+  isVideoEnded.value = false;
   if (compact) {
     compactIndex.value = activeIndex.value;
     precarregarImagensAdjacentes(compactIndex.value);
@@ -1180,6 +1887,9 @@ onMounted(() => {
   if (isCompactMode.value) {
     precarregarImagensAdjacentes(compactIndex.value);
   }
+  if (isVideoMode.value) {
+    shouldLoadVideo.value = true;
+  }
 
   mobileMql.addEventListener('change', updateMediaQueries);
   motionMql.addEventListener('change', updateMediaQueries);
@@ -1189,6 +1899,18 @@ onMounted(() => {
   document.addEventListener('visibilitychange', onVisibilityChange);
 
   if (sectionRef.value && typeof IntersectionObserver !== 'undefined') {
+    videoPreloadObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          shouldLoadVideo.value = true;
+          videoPreloadObserver?.disconnect();
+          videoPreloadObserver = null;
+        }
+      },
+      { rootMargin: '380px 0px' },
+    );
+    videoPreloadObserver.observe(sectionRef.value);
+
     tourVisibilityObserver = new IntersectionObserver(
       (entries) => {
         const entry = entries[0];
@@ -1196,9 +1918,18 @@ onMounted(() => {
         isSectionVisible = entry.isIntersecting;
         if (!entry.isIntersecting) {
           stopAutoPlay();
+          pauseActiveVideo();
+        } else if (
+          isVideoMode.value &&
+          isMobileViewport.value &&
+          !prefersReducedMotion.value &&
+          !hasAutoStartedMobileVideo
+        ) {
+          hasAutoStartedMobileVideo = true;
+          void playActiveVideo();
         }
       },
-      { threshold: 0.12 },
+      { threshold: 0.22 },
     );
     tourVisibilityObserver.observe(sectionRef.value);
   }
@@ -1208,8 +1939,11 @@ onMounted(() => {
 
 onBeforeUnmount(() => {
   stopAutoPlay();
+  pauseActiveVideo();
   tourVisibilityObserver?.disconnect();
   tourVisibilityObserver = null;
+  videoPreloadObserver?.disconnect();
+  videoPreloadObserver = null;
 
   if (rafId !== null) {
     window.cancelAnimationFrame(rafId);
@@ -1225,6 +1959,9 @@ onBeforeUnmount(() => {
   window.removeEventListener('pointermove', onScrubberPointerMove);
   window.removeEventListener('pointerup', onScrubberPointerUp);
   window.removeEventListener('pointercancel', onScrubberPointerUp);
+  window.removeEventListener('pointermove', onMobileVideoSliderPointerMove);
+  window.removeEventListener('pointerup', onMobileVideoSliderPointerUp);
+  window.removeEventListener('pointercancel', onMobileVideoSliderPointerUp);
 });
 </script>
 
@@ -1285,9 +2022,13 @@ onBeforeUnmount(() => {
   --tour-rail-line: rgba(255, 255, 255, 0.16);
 }
 
-/* ===== PALCO CINEMATOGRÁFICO (Desktop > 900px) ===== */
+/* ===== PALCO CINEMATOGRÁFICO (Desktop > 1080px) ===== */
 .fm-tour--cinematic {
   height: 460vh;
+}
+
+.fm-tour--cinematic.fm-tour--video-mode {
+  height: auto;
 }
 
 .fm-tour__sticky {
@@ -1299,6 +2040,13 @@ onBeforeUnmount(() => {
   justify-content: center;
   padding: clamp(60px, 6.4vh, 74px) clamp(18px, 2.6vw, 40px) clamp(12px, 1.8vh, 22px);
   overflow-x: clip;
+}
+
+.fm-tour--cinematic.fm-tour--video-mode .fm-tour__sticky {
+  position: relative;
+  height: auto;
+  min-height: min(100svh, 860px);
+  padding: clamp(64px, 7vh, 84px) clamp(18px, 2.6vw, 40px) clamp(40px, 5vh, 64px);
 }
 
 .fm-tour__atmosphere {
@@ -1350,12 +2098,93 @@ onBeforeUnmount(() => {
   gap: clamp(8px, 1.4vh, 16px);
 }
 
-/* Cabeçalho discreto */
+/* Cabeçalho discreto + Seletor de modo (Vídeo / Passar sozinho) */
 .fm-tour__header {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 4px;
+}
+
+.fm-tour__header--split {
+  flex-direction: row;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.fm-tour__header-titles {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.fm-tour__mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--tour-surface);
+  border: 1px solid var(--tour-border);
+  box-shadow: 0 6px 20px -12px rgba(20, 23, 62, 0.22);
+}
+
+.fm-tour__mode-switch--compact {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  width: 100%;
+  max-width: 420px;
+  margin-top: 6px;
+}
+
+.fm-tour__mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tour-ink-muted);
+  font: inherit;
+  font-size: 0.83rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.22s ease,
+    color 0.22s ease,
+    border-color 0.22s ease,
+    box-shadow 0.22s ease;
+}
+
+.fm-tour__mode-switch--compact .fm-tour__mode-btn {
+  min-height: 40px;
+  padding: 0 12px;
+  font-size: 0.82rem;
+}
+
+.fm-tour__mode-btn:hover {
+  color: var(--tour-ink);
+}
+
+.fm-tour__mode-btn.is-active {
+  background: #1d169c;
+  border-color: #1d169c;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px rgba(29, 22, 156, 0.55);
+}
+
+.fm-tour--dark .fm-tour__mode-btn.is-active {
+  background: #6366f1;
+  border-color: #6366f1;
+  color: #ffffff;
+  box-shadow: 0 6px 16px -6px rgba(99, 102, 241, 0.55);
 }
 
 .fm-tour__eyebrow {
@@ -1720,11 +2549,107 @@ onBeforeUnmount(() => {
   height: 32px;
   padding: 0 14px;
   display: grid;
-  grid-template-columns: 60px 1fr 60px;
+  grid-template-columns: minmax(60px, auto) 1fr minmax(60px, auto);
   align-items: center;
+  gap: 8px;
   background: var(--tour-browser-bar);
   border-bottom: 1px solid var(--tour-border);
   flex-shrink: 0;
+}
+
+.fm-tour__browser-tools {
+  justify-self: end;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fm-tour__video-timer {
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--tour-ink-muted);
+  white-space: nowrap;
+}
+
+.fm-tour__fullscreen-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tour-ink-muted);
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.fm-tour__fullscreen-btn:hover {
+  background: var(--tour-surface-muted);
+  color: var(--tour-ink);
+}
+
+.fm-tour__video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  background: #0f111a;
+  cursor: pointer;
+}
+
+.fm-tour__video-overlay-btn {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: 0;
+  background: radial-gradient(circle, rgba(12, 14, 26, 0.52) 0%, rgba(12, 14, 26, 0.22) 70%);
+  color: #ffffff;
+  font: inherit;
+  cursor: pointer;
+  transition: background-color 0.22s ease;
+}
+
+.fm-tour__video-overlay-circle {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(99, 102, 241, 0.94);
+  border: 1.5px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    0 16px 36px -8px rgba(0, 0, 0, 0.65),
+    0 0 0 8px rgba(99, 102, 241, 0.2);
+  transition: transform 0.22s var(--tour-ease), background-color 0.22s ease;
+}
+
+.fm-tour__video-overlay-btn:hover .fm-tour__video-overlay-circle {
+  transform: scale(1.06);
+  background: #4f46e5;
+}
+
+.fm-tour__video-overlay-text {
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: rgba(15, 18, 34, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .fm-tour__traffic {
@@ -2528,7 +3453,170 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
+/* ===== PLAYER MOBILE DEDICADO (9:16 grande e legível) ===== */
+.fm-tour__compact-video-grid {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+}
+
+.fm-tour__phone {
+  width: min(100%, 384px);
+  border-radius: 22px;
+  background: #141622;
+  border: 1px solid rgba(165, 180, 252, 0.22);
+  box-shadow: var(--tour-browser-shadow);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.fm-tour__phone-bar {
+  height: 34px;
+  padding: 0 14px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  background: #1b1d2b;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  color: #cfd5eb;
+}
+
+.fm-tour__phone-notch {
+  width: 28px;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+}
+
+.fm-tour__phone-label {
+  justify-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.fm-tour__phone-counter {
+  justify-self: end;
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #a5b4fc;
+}
+
+.fm-tour__phone-viewport {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: #0f111a;
+  overflow: hidden;
+}
+
+.fm-tour__phone-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  background: #181a27;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.fm-tour__video-slider {
+  position: relative;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.fm-tour__video-slider-rail {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.fm-tour__video-slider-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #6366f1 0%, #a5b4fc 100%);
+}
+
+.fm-tour__video-slider-knob {
+  position: absolute;
+  top: 50%;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: #ffffff;
+  border: 2.5px solid #818cf8;
+  box-shadow: 0 0 10px rgba(129, 140, 248, 0.65);
+}
+
+.fm-tour__phone-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fm-tour__video-timer--mobile {
+  color: #cbd5e1;
+  font-size: 0.74rem;
+}
+
+.fm-tour__fullscreen-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #f1f5f9;
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.fm-tour__fullscreen-pill:hover {
+  background: rgba(129, 140, 248, 0.22);
+  border-color: rgba(165, 180, 252, 0.42);
+}
+
+@media (min-width: 740px) {
+  .fm-tour__compact-video-grid {
+    display: grid;
+    grid-template-columns: minmax(290px, 344px) minmax(0, 1fr);
+    align-items: start;
+    gap: 22px;
+  }
+
+  .fm-tour__phone {
+    width: 100%;
+  }
+}
+
 .fm-tour__compact-card {
+  width: 100%;
   display: flex;
   flex-direction: column;
   gap: 12px;
