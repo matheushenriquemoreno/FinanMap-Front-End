@@ -1,6 +1,6 @@
-# Comparação — Antes e Depois: Login, Cadastro e Carregamento
+# Comparação — Antes e Depois: Login, Cadastro, Confirmação e Carregamento
 
-Documentação visual da remodelagem das telas de **Login** (`/login`), **Cadastro** (`/register`) e da **Tela de Carregamento** (`#app-initial-loader` e `AppLoadingScreen.vue`) do **FinanMap**, mantendo paridade estética com a Landing Page (`/apresentacao`).
+Documentação visual da remodelagem das telas de **Login** (`/login`), **Cadastro** (`/register`), **Confirmação de login** (`/verify`) e da **Tela de Carregamento** (`#app-initial-loader` e `AppLoadingScreen.vue`) do **FinanMap**, mantendo paridade estética com a Landing Page (`/apresentacao`).
 
 ## Resumo das mudanças
 
@@ -69,6 +69,34 @@ Documentação visual da remodelagem das telas de **Login** (`/login`), **Cadast
 
 ---
 
+## Confirmação de Login (`/verify`) — Antes vs Depois
+
+### Desktop — Tema escuro (`1280×800`)
+
+| Antes | Depois |
+| :---: | :---: |
+| ![Verificação antes — desktop escuro](img/antes-verify-desktop-dark.png) | ![Verificação depois — desktop escuro](img/depois-verify-desktop-dark.jpg) |
+
+### Desktop — Tema claro (`1280×800`)
+
+| Antes | Depois |
+| :---: | :---: |
+| ![Verificação antes — desktop claro](img/antes-verify-desktop-light.png) | ![Verificação depois — desktop claro](img/depois-verify-desktop-light.jpg) |
+
+### Mobile — Tema escuro (`390×844` e `360×800`)
+
+| Antes (`390×844`) | Depois (`390×844`) | Depois (`360×800`) |
+| :---: | :---: | :---: |
+| ![Verificação antes — mobile escuro](img/antes-verify-mobile-dark.png) | ![Verificação depois — mobile escuro](img/depois-verify-mobile-dark.jpg) | ![Verificação depois — mobile estreito escuro](img/depois-verify-360-dark.jpg) |
+
+### Estados — Código preenchido e validação
+
+| Código digitado (escuro) | Validação (claro) |
+| :---: | :---: |
+| ![Verificação — código preenchido](img/depois-verify-codigo-dark.jpg) | ![Verificação — erro de validação](img/depois-verify-validacao-light.jpg) |
+
+---
+
 ## Estados de foco e validação
 
 | Foco — Login (escuro) | Validação — Login (claro) | Validação — Cadastro (escuro) |
@@ -89,9 +117,9 @@ Documentação visual da remodelagem das telas de **Login** (`/login`), **Cadast
 
 ## Verificações realizadas
 
-- **`npm test`** (12/12 scripts aprovados, incluindo `check-dark-mode.mjs`, `check-security-guards.mjs` e `check-landing-page.mjs` validando `AuthShell.vue` e `:interactive="false"`).
+- **`npm test`** (12/12 scripts aprovados, incluindo `check-dark-mode.mjs`, `check-security-guards.mjs` e `check-landing-page.mjs` validando `AuthShell.vue`, `:interactive="false"` e `ConfirmarCodigoLoginPage.vue`).
 - **`npm run lint`**: 0 erros e 0 avisos.
 - **`npx vue-tsc --noEmit`**: 0 erros de tipagem.
-- **Responsividade (`overflow-x`)**: zero overflow em `360×800`, `390×844`, `600×800`, `800×900` e `1280×800`.
+- **Responsividade (`overflow-x`)**: zero overflow em `360×800`, `390×844`, `600×800`, `800×900` e `1280×800` (incluindo `/verify`).
 - **Fundo sem reação ao mouse**: confirmado em `/login` com eventos `pointermove` simulados que o globo mantém apenas a animação ambiente padrão, preservando a interatividade completa em `/apresentacao`.
-- **Escopo preservado**: `ConfirmarCodigoLoginPage.vue` (`/verify`) e fluxos de autenticação existentes mantidos intactos.
+- **Escopo preservado**: lógica de autenticação, verificação de código, redirecionamento sem e-mail em `/verify` e fluxos de sessão existentes mantidos intactos.
