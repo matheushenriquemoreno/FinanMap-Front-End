@@ -177,12 +177,15 @@ esperar(
 // 5. Links discretos de retorno e remodelagem visual nas telas de autenticacao
 const loginVue = await read('src/pages/Autenticacao/LoginPage.vue');
 const cadastroVue = await read('src/pages/Autenticacao/CadastroPage.vue');
+const verifyVue = await read('src/pages/Autenticacao/ConfirmarCodigoLoginPage.vue');
 const authShellPath = join(root, 'src/components/Autenticacao/AuthShell.vue');
 esperar(existsSync(authShellPath), 'AuthShell.vue deve existir para compartilhar o layout de autenticacao');
 esperar(/AuthShell/.test(loginVue), 'LoginPage.vue deve usar AuthShell');
 esperar(/AuthShell/.test(cadastroVue), 'CadastroPage.vue deve usar AuthShell');
+esperar(/AuthShell/.test(verifyVue), 'ConfirmarCodigoLoginPage.vue deve usar AuthShell');
 esperar(/to=["']\/apresentacao["']/.test(loginVue), 'LoginPage.vue deve oferecer retorno discreto para /apresentacao');
 esperar(/to=["']\/apresentacao["']/.test(cadastroVue), 'CadastroPage.vue deve oferecer retorno discreto para /apresentacao');
+esperar(/to=["']\/apresentacao["']/.test(verifyVue), 'ConfirmarCodigoLoginPage.vue deve oferecer retorno discreto para /apresentacao');
 if (existsSync(authShellPath)) {
   const authShellVue = await read('src/components/Autenticacao/AuthShell.vue');
   esperar(/LandingHeroCanvas/.test(authShellVue), 'AuthShell.vue deve reutilizar LandingHeroCanvas');

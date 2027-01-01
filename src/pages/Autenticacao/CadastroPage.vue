@@ -1,7 +1,6 @@
 <template>
   <AuthShell
     heading-id="fm-register-title"
-    eyebrow="Cadastro rápido"
     title="Criar nova conta"
     subtitle="Sem senhas para decorar. Comece em segundos."
     security-note="Acesso confirmado por código no e-mail"
