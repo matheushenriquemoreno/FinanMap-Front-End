@@ -6,58 +6,40 @@
     :class="$q.dark.isActive ? 'balance-card--dark' : 'balance-card--light'"
   >
     <q-card-section class="balance-card__header">
-      <div class="balance-card__top-row">
-        <div class="balance-card__heading">
-          <div class="balance-card__eyebrow">
-            {{ eyebrowTexto }}
-          </div>
-          <div
-            class="balance-card__amount"
-            :class="saldoCalculado.saldoPositivo ? 'text-positive' : 'text-negative'"
-            aria-live="polite"
-          >
-            <q-skeleton
-              v-if="loading && !carregouInicialmente"
-              type="text"
-              width="148px"
-              height="32px"
-            />
-            <template v-else>
-              <span>{{ formatarMoedaBRL(saldoCalculado.exibido) }}</span>
-              <span v-if="modoEfetivo === 'media'" class="balance-card__suffix">/mês</span>
-            </template>
-          </div>
-          <div
-            v-if="carregouInicialmente && saldoCalculado.complementar !== null"
-            class="balance-card__meta"
-          >
-            {{ textoComplementar(saldoCalculado.complementar) }}
-          </div>
-          <div class="balance-card__subtitle" aria-live="polite">
-            <q-icon
-              v-if="carregouInicialmente"
-              :name="saldoCalculado.saldoPositivo ? 'trending_up' : 'trending_down'"
-              size="15px"
-              :class="saldoCalculado.saldoPositivo ? 'text-positive' : 'text-negative'"
-            />
-            <span>{{ subtituloDinamico }}</span>
-          </div>
+      <div class="balance-card__heading">
+        <div class="balance-card__eyebrow">
+          {{ eyebrowTexto }}
         </div>
-
         <div
-          class="balance-icon-wrapper"
-          :class="
-            saldoCalculado.saldoPositivo
-              ? 'balance-icon-wrapper--positive'
-              : 'balance-icon-wrapper--negative'
-          "
-          aria-hidden="true"
+          class="balance-card__amount"
+          :class="saldoCalculado.saldoPositivo ? 'text-positive' : 'text-negative'"
+          aria-live="polite"
         >
-          <q-icon
-            :name="saldoCalculado.saldoPositivo ? 'savings' : 'money_off'"
-            size="26px"
-            :color="saldoCalculado.saldoPositivo ? 'positive' : 'negative'"
+          <q-skeleton
+            v-if="loading && !carregouInicialmente"
+            type="text"
+            width="148px"
+            height="32px"
           />
+          <template v-else>
+            <span>{{ formatarMoedaBRL(saldoCalculado.exibido) }}</span>
+            <span v-if="modoEfetivo === 'media'" class="balance-card__suffix">/mês</span>
+          </template>
+        </div>
+        <div
+          v-if="carregouInicialmente && saldoCalculado.complementar !== null"
+          class="balance-card__meta"
+        >
+          {{ textoComplementar(saldoCalculado.complementar) }}
+        </div>
+        <div class="balance-card__subtitle" aria-live="polite">
+          <q-icon
+            v-if="carregouInicialmente"
+            :name="saldoCalculado.saldoPositivo ? 'trending_up' : 'trending_down'"
+            size="15px"
+            :class="saldoCalculado.saldoPositivo ? 'text-positive' : 'text-negative'"
+          />
+          <span>{{ subtituloDinamico }}</span>
         </div>
       </div>
 
@@ -348,21 +330,16 @@ watch(
 
 .balance-card__header {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 20px 22px 10px;
-}
-
-.balance-card__top-row {
-  display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 12px;
+  gap: 12px 16px;
+  flex-wrap: wrap;
+  padding: 20px 22px 12px;
 }
 
 .balance-card__heading {
   min-width: 0;
-  flex: 1 1 auto;
+  flex: 1 1 180px;
 }
 
 .balance-card__eyebrow {
@@ -407,33 +384,15 @@ watch(
   color: var(--text-secondary);
 }
 
-.balance-icon-wrapper {
-  width: 48px;
-  height: 48px;
-  border-radius: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.balance-icon-wrapper--positive {
-  background: rgba(33, 186, 69, 0.12);
-}
-
-.balance-icon-wrapper--negative {
-  background: rgba(193, 0, 21, 0.12);
-}
-
 /* Controle segmentado estilo pill */
 .segmented-control {
   display: inline-grid;
   grid-template-columns: repeat(2, minmax(0, auto));
   align-items: center;
-  align-self: flex-start;
   padding: 3px;
   border-radius: 999px;
   gap: 2px;
+  flex-shrink: 0;
 }
 
 .segmented-control--light {
@@ -660,11 +619,6 @@ watch(
 
   .balance-card__amount {
     font-size: 1.3rem;
-  }
-
-  .balance-icon-wrapper {
-    width: 42px;
-    height: 42px;
   }
 }
 
